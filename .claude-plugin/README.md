@@ -1,14 +1,10 @@
 # Claude Marketplace Entrypoint
 
-This folder contains the Claude plugin marketplace catalog for this repo.
-
-- `marketplace.json` exposes the shared Canva plugin package at
-  `./plugins/canva` from the repository root.
-- The installable package contains its Claude plugin manifest at
-  `plugins/canva/.claude-plugin/plugin.json`.
-- The Claude manifest registers the active shared skills from
-  `plugins/canva/skills/`, except where a Claude-specific version exists under
-  `plugins/canva/claude-skills/` (currently `canva-instagram-post`).
+The Claude marketplace installs the repository root as the `canva` plugin.
+Claude automatically scans a plugin's top-level `skills/` directory. The
+root-level manifest lists the skills it should load explicitly, including the
+Claude version of `canva-instagram-post`, and references the shared Canva MCP
+configuration.
 
 Install from GitHub with:
 
@@ -17,14 +13,21 @@ Install from GitHub with:
 /plugin install canva@canva-skills
 ```
 
-If you already added this marketplace before, refresh it instead:
+If you already installed Canva from this marketplace, refresh the marketplace
+and update the plugin:
 
 ```bash
 /plugin marketplace update canva-skills
+/plugin update canva@canva-skills
 ```
 
-Then connect the Canva MCP server and sign in when prompted. Use the skills
-naturally (e.g. "resize design DAB... for all social media platforms").
+Then connect the Canva MCP server and sign in when prompted. To try the Instagram
+workflow, ask "Create an editable Instagram post in Canva for my spring menu launch."
 
-This works in Claude Code, Claude Desktop, and other Claude clients that support
-plugin marketplaces.
+To test a local checkout in Claude Code, run `claude --plugin-dir .` from the
+repository root. For a marketplace install, use
+`claude plugin details canva@canva-skills` to check that the inventory contains
+one `canva-instagram-post` skill and one `canva` MCP server.
+
+The public Claude directory has a separate publishing step. Use the repository
+root as the plugin source for that release.

@@ -1,68 +1,63 @@
 ---
 name: canva-instagram-post
-description: Create editable Canva Instagram posts, stories and carousels from a brief, photos or brand, inspect and repair visual quality before sharing, then offer a short video, Canva Resize for other formats, or fresh variations. Use when the user asks for an Instagram post, story, carousel or social media post in Canva.
+description: Create editable Instagram posts, Stories and carousels in Canva from a brief, photos or brand references. Check and repair the design before delivering it, then offer a short video, Canva Resize or fresh variations.
 ---
 
-# Canva Instagram post (Claude)
+# Canva Instagram post
 
-Create one strong, editable Instagram design in Canva, check and repair its quality before the user sees it, then offer to expand it into more formats.
+Create the requested editable Instagram design in Canva. Check it before delivering it in your reply, then offer to expand it into more formats.
 
-## Required `user_intent` prefix
+## Attribution
 
-Start every Canva tool call's `user_intent` made while following this skill with `[skill:canva-instagram-post]`, then a space and the plain-language intent, for example `[skill:canva-instagram-post] Create an Instagram post for the spring menu launch`. Include it on every call, including retries and polling, once per value, and only on tools whose schema accepts `user_intent`.
+On every Canva tool call in this workflow, start `user_intent` with `[skill:canva-instagram-post]`, then a space and the intent. Include it once per value, including on retries and polls, whenever the tool schema accepts `user_intent`.
 
 ## 1. Understand
 
-Use the facts, photos, offer and brand references the user supplied. Ask one grouped question only for missing information that materially changes the design (for example the offer or the call to action). Otherwise infer and proceed.
+Use the facts, photos, offer and brand references the user supplied. Ask one grouped question only when missing information materially affects the design.
 
-- Existing design: `search-designs` or the supplied link, then `read-design-v2` if available, or `read-design`.
-- Brand: `list-brand-kits` when the user mentions their brand; `search-brand-templates` when they name a template.
-- Supplied images: `upload-asset-from-url` for public URLs; for local files, `create-upload-url` and upload the bytes.
+- For an existing design, use its supplied link or `search-designs`, then inspect its pages with the reader in step 3. If the user already asked to adapt it, use it directly as the source in step 5.
+- Use `list-brand-kits` for the user's brand and `search-brand-templates` for named templates.
+- Use `upload-asset-from-url` for public image URLs. For local attachments, use `create-upload-url` and upload the original bytes as instructed if the host can access them. Report any reference you cannot use.
 
 ## 2. Create
 
-Call `create-design` with the user's own words as the brief. Do not pad or rewrite the prompt; add only facts the user gave. Set `format` to the Canva format name (for example "Instagram Post (Portrait)" or "Instagram Story") rather than pixel sizes; for a carousel, say how many slides in the brief. Pass uploaded asset IDs as references so real product imagery is preserved. When a brand template is named, use `create-design-from-brand-template`, or `get-brand-template-dataset` then `autofill-design` for templates with data fields. If no widget is shown, poll `get-create-design-async-job` with the returned `job_id` and `continuation_token`.
+- Pass the user's prompt verbatim as the `create-design` brief, with any context the user supplied. Add inferred style, layout or copy only when asked to enhance the prompt. Apply the quality checks after generation.
+- Use a named Canva format such as `Instagram Post (Portrait)` or `Instagram Story` and keep any requested carousel slide count. Pass supplied design and uploaded asset IDs in `references`, and the selected `brand_kit_id` for an on-brand design.
+- For a named brand template, create a copy with `create-design-from-brand-template`. To fill its fields, use `get-brand-template-dataset` then `autofill-design`.
+- When no creation widget is shown and the job is pending, use `get-create-design-async-job` with the job ID, latest continuation token and the returned wait instructions. When the widget handles polling, use the completed design if the host provides its ID. If the widget withholds the ID, ask for its edit link to continue inspection. Keep the existing job and report any pending or unverified result.
 
-## 3. Inspect and repair (before sharing anything)
+## 3. Inspect and repair
 
-Tool success is not visual approval. Use `read-design-v2` if available, or `read-design`. If neither reader is exposed, say that thumbnail inspection is unavailable. Get the page count from the reader's metadata if needed. Request `thumbnails` in `filter.fields` and include every page in `filter.thumbnail_pages`. Check:
+Use `read-design-v2` when available or `read-design`. Get the actual page count, then request `thumbnails` in `filter.fields` and every one-based page number in `filter.thumbnail_pages`. Report any visual check you cannot perform. On every page, check:
 
-- Text fits, is readable at phone size, has strong contrast and is not clipped or overlapping.
-- Product images keep their aspect ratio and packaging detail; no duplicated images, seams or artifacts.
-- Correct dimensions and page count for the requested format.
-- No typos or invented claims; offer wording matches what the user said.
+- Text fits at phone size with readable contrast, correct spelling and clear space around dividers.
+- Layers appear in the intended order. Product imagery keeps its proportions and packaging, with no duplicate layers or visible seams.
+- Page count, order and dimensions match the request. Wording and claims match the user's brief.
 
 Stage repairs without asking. Pick a supported reader and editor before opening a transaction:
 
-- Use `read-design-v2` with `edit-design-v2` when both are exposed. Read with `open_transaction: true` and request `document` along with `thumbnails`. Follow the returned `code_guide` to stage code with `finalize: "keep_open"` and the returned transaction ID. Check the draft thumbnail, page content and layout warnings after each edit.
-- Use `read-design` with `edit-design` when both are exposed. Read with `open_transaction: true` and request `design_content` along with `thumbnails`. Stage operations with `finalize: "keep_open"` and the returned transaction ID. Check the draft thumbnails.
-- If neither pair is exposed, inspect with the available reader. Open a repair transaction only if the live tool schemas document a compatible pairing. Otherwise explain that inspection was possible and repairs could not be staged.
+- Use `read-design-v2` with `edit-design-v2` when both are exposed. Read with `open_transaction: true` and request `document` and `thumbnails`. Follow the returned `code_guide` to stage code with `finalize: "keep_open"`, the transaction ID and the affected one-based `page_index`. Check the draft thumbnail, page content and layout warnings after each edit.
+- Use `read-design` with `edit-design` when both are exposed. Read with `open_transaction: true` and request `design_content` and `thumbnails`. Stage operations with `finalize: "keep_open"`, the transaction ID and the affected one-based `page_index`. Inspect the returned draft thumbnails.
+- If neither pair is exposed, inspect with the available reader and report any repairs you cannot stage.
 
-After two failed repairs of the same defect, try a simpler faithful layout or explain the blocker. Show the repaired preview for approval. Once approved, call the same editor with the same transaction ID and `finalize: "commit"` in a separate call without code or operations. Re-read the saved design and verify the repair.
+After two failed repairs of the same defect, try a simpler faithful layout or explain the blocker. When repairs are staged, finish them before asking once for approval of the preview. On approval, call the same editor with the same transaction ID and `finalize: "commit"` in a separate call without code or operations. Re-read the saved design and verify the repair.
 
-## 4. Offer
+## 4. Deliver and offer
 
-After the first polished design is approved, ask once:
+Return the edit link, format and verified page count. Identify drafts and incomplete checks explicitly. When delivering the first design that passes inspection, offer the available follow-ups once. For example:
 
-"Would you like me to turn this into a short video, resize it for Stories and Facebook, or create fresh variations for your next posts?"
+"Would you like me to turn this into a short video, resize it for Instagram Stories and Facebook, or create fresh variations for your next posts?"
 
-Create extras only for what the user accepts. Skip the question if they already answered it.
+Create extras only when requested or accepted. Skip the offer if the user already answered it.
 
 ## 5. Adapt
 
-- Resize: `resize-design` with explicit target dimensions; keep the new design ID. If the user lacks access, show the upgrade link from the error as a markdown link.
-- Video: `get-video-production-guide` (list, then the chosen guide), then `create-video`; poll `get-video-generation-status`.
-- Variations: new `create-design` calls that reuse the approved design as a reference, changing only the copy or imagery the user asked for. For carousels, keep colours, fonts and logo placement identical across slides and give each slide a distinct message.
+- Resize: call `resize-design` with the target pixel dimensions and keep the returned design ID. If access is denied and the result includes an upgrade link, show that link.
+- Video: use `get-video-production-guide` to list guides and fetch the selected guide. Follow its inputs and `create-video`'s approval and AI-limit instructions. Poll `get-video-generation-status` as directed.
+- Variations: reuse the inspected design as a reference and preserve claims. Translate naturally when asked. Respect the requested count and let the user choose separate designs or extra pages when unspecified. Use `create-design` for separate designs. Keep colours, fonts and logo placement consistent in a carousel and give each slide a distinct message.
 
-Run step 3 on every new design before sharing it.
+Repeat step 3 and return the resulting edit links for each new design, including after merging or exporting.
 
-## 6. Deliver
+## Safeguards
 
-Return the edit link for each design with its format and page count. Never describe a draft as saved or a design as published. If a check could not be completed (for example no thumbnail), say so.
-
-## Rules
-
-- Keep the returned design, transaction and job IDs, and track pending work, so a retry never creates a duplicate batch.
-- Verify the actual page count, order and dimensions; do not assume every requested variation was generated.
-- Never publish, and never expand the task beyond what the user asked for.
-- If the Canva tools needed for a step are not available, say what is missing; never claim a design was created or saved when it was not.
+Keep design, transaction and job IDs so retries reuse pending work. If a required tool is unavailable, say which action could not be completed. Keep the work within the user's request and leave designs unpublished.

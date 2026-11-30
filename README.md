@@ -60,10 +60,10 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Inspects every page for text fit, contrast, layering, and image proportions, and repairs defects before delivery
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 
-**Claude-specific version:** Claude loads `plugins/canva/claude-skills/canva-instagram-post/` instead of the shared
-skill. It prefers `read-design-v2` and uses the matching editor for repairs. It uses named Canva formats when creating
-designs and offers a short video before resizes and variations. It keeps the same
-`[skill:canva-instagram-post]` `user_intent` prefix, so usage is measured the same way on both hosts.
+**Claude-specific version:** The Claude plugin loads the skill from
+`plugins/canva/claude-skills/canva-instagram-post/`. It uses the user's original brief, checks every page before
+delivery, and offers a short video, resizes, or variations. It uses a compatible reader and editor for repairs
+and keeps the `[skill:canva-instagram-post]` attribution prefix.
 
 ### canva-create-flyer
 
@@ -217,15 +217,15 @@ Install from GitHub:
 /plugin install canva@canva-skills
 ```
 
-If you already added this marketplace before, refresh it instead:
+If you already installed Canva from this marketplace, update it:
 
 ```bash
 /plugin marketplace update canva-skills
+/plugin update canva@canva-skills
 ```
 
-This works in Claude Code, Claude Desktop, and other Claude clients that support
-plugin marketplaces. See [.claude-plugin/README.md](.claude-plugin/README.md)
-for details.
+See [.claude-plugin/README.md](.claude-plugin/README.md) for Claude Code
+installation and local testing.
 
 ### Cursor
 
@@ -314,7 +314,8 @@ canva-skills/
 │   └── marketplace.json
 ├── .claude-plugin/                       # Claude marketplace entrypoint
 │   ├── README.md
-│   └── marketplace.json
+│   ├── marketplace.json
+│   └── plugin.json                       # Claude plugin manifest
 ├── .cursor-plugin/                       # Cursor marketplace entrypoint
 │   ├── README.md
 │   └── marketplace.json
@@ -325,12 +326,11 @@ canva-skills/
 └── plugins/
     └── canva/
         ├── README.md
-        ├── .claude-plugin/plugin.json    # Claude plugin manifest
         ├── .cursor-plugin/plugin.json    # Cursor plugin manifest
         ├── .codex-plugin/plugin.json     # Codex plugin manifest
         ├── .cursor/                      # Cursor project config when opening package directly
-        ├── .mcp.json                     # MCP registration for Cursor marketplace and Codex
-        ├── skills/                       # Active plugin skills exposed by all hosts
+        ├── .mcp.json                     # Shared MCP registration
+        ├── skills/                       # Shared skill sources
         │   ├── canva-autofill/
         │   ├── canva-brand-check/
         │   ├── canva-bulk-create/
@@ -357,7 +357,7 @@ To add a new skill:
 1. Create a new directory under `plugins/canva/inactive-skills/` while drafting, or under `plugins/canva/skills/` when it should be exposed by every plugin host
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
-4. Register active skills in `plugins/canva/.claude-plugin/plugin.json` (Claude requires an explicit list; Cursor and Codex discover skills from `./skills/`)
+4. Register active Claude skills in `.claude-plugin/plugin.json`. Cursor and Codex discover skills from `plugins/canva/skills/`
 5. Update this README with the new skill
 
 ## License
