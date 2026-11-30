@@ -60,6 +60,11 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Inspects every page for text fit, contrast, layering, and image proportions, and repairs defects before delivery
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 
+**Claude-specific version:** Claude loads `plugins/canva/claude-skills/canva-instagram-post/` instead of the shared
+skill. It uses the tools the Claude connector serves (for example `edit-design-v2`), names Canva formats instead of
+pixel sizes, and offers a short video before resizes and variations. It keeps the same
+`[skill:canva-instagram-post]` `user_intent` prefix, so usage is measured the same way on both hosts.
+
 ### canva-create-flyer
 
 Create a new single-page flyer in Canva from a brief, with every fact checked against what the user supplied.
@@ -336,6 +341,8 @@ canva-skills/
         │   ├── canva-instagram-post/
         │   ├── canva-product-ad/
         │   └── canva-resize-for-social-media/
+        ├── claude-skills/                # Claude-specific versions; replace the shared skill of the same name on Claude
+        │   └── canva-instagram-post/
         └── inactive-skills/              # Kept in repo, not registered by plugin hosts
             ├── branded-presentation/
             ├── classroom-helper/

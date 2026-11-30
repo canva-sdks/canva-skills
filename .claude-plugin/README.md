@@ -7,7 +7,8 @@ This folder contains the Claude plugin marketplace catalog for this repo.
 - The installable package contains its Claude plugin manifest at
   `plugins/canva/.claude-plugin/plugin.json`.
 - The Claude manifest registers the active shared skills from
-  `plugins/canva/skills/`.
+  `plugins/canva/skills/`, except where a Claude-specific version exists under
+  `plugins/canva/claude-skills/` (currently `canva-instagram-post`).
 
 Install from GitHub with:
 
