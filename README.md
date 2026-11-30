@@ -59,11 +59,17 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Offers Canva Resize for Facebook and Instagram Stories, fresh variations, or both, after the first design
 - Inspects every page for text fit, contrast, layering, and image proportions, and repairs defects before delivery
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
+- For a coordinated campaign, adapts the copy, crop, and layout from one source into a post, carousel, short video, or the placements you specify
 
 **Claude-specific version:** The Claude plugin loads the skill from
 `plugins/canva/claude-skills/canva-instagram-post/`. It uses the user's original brief, checks every page before
 delivery, and offers a short video, resizes, or variations. It uses a compatible reader and editor for repairs
 and keeps the `[skill:canva-instagram-post]` attribution prefix.
+
+### canva-thumbnail-maker
+
+Create an editable YouTube thumbnail from the user's video or stills. It can sample recent thumbnails
+for composition ideas, select a real frame, and check that the final design reads clearly at phone size.
 
 ### canva-create-flyer
 
@@ -340,7 +346,8 @@ canva-skills/
         │   ├── canva-implement-feedback/
         │   ├── canva-instagram-post/
         │   ├── canva-product-ad/
-        │   └── canva-resize-for-social-media/
+        │   ├── canva-resize-for-social-media/
+        │   └── canva-thumbnail-maker/
         ├── claude-skills/                # Claude-specific versions; replace the shared skill of the same name on Claude
         │   └── canva-instagram-post/
         └── inactive-skills/              # Kept in repo, not registered by plugin hosts
