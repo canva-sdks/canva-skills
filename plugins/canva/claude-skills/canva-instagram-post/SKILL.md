@@ -53,3 +53,10 @@ Run step 3 on every new design before sharing it.
 ## 6. Deliver
 
 Return the edit link for each design with its format and page count. Never describe a draft as saved or a design as published. If a check could not be completed (for example no thumbnail), say so.
+
+## Rules
+
+- Keep the returned design, transaction and job IDs, and track pending work, so a retry never creates a duplicate batch.
+- Verify the actual page count, order and dimensions; do not assume every requested variation was generated.
+- Never publish, and never expand the task beyond what the user asked for.
+- If the Canva tools needed for a step are not available, say what is missing; never claim a design was created or saved when it was not.
