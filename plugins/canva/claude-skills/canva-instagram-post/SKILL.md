@@ -15,7 +15,7 @@ Start every Canva tool call's `user_intent` made while following this skill with
 
 Use the facts, photos, offer and brand references the user supplied. Ask one grouped question only for missing information that materially changes the design (for example the offer or the call to action). Otherwise infer and proceed.
 
-- Existing design: `search-designs` or the supplied link, then `read-design`.
+- Existing design: `search-designs` or the supplied link, then `read-design-v2` if available, or `read-design`.
 - Brand: `list-brand-kits` when the user mentions their brand; `search-brand-templates` when they name a template.
 - Supplied images: `upload-asset-from-url` for public URLs; for local files, `create-upload-url` and upload the bytes.
 
@@ -25,14 +25,20 @@ Call `create-design` with the user's own words as the brief. Do not pad or rewri
 
 ## 3. Inspect and repair (before sharing anything)
 
-Tool success is not visual approval. Read every page with `read-design` including thumbnails and check:
+Tool success is not visual approval. Use `read-design-v2` if available, or `read-design`. If neither reader is exposed, say that thumbnail inspection is unavailable. Get the page count from the reader's metadata if needed. Request `thumbnails` in `filter.fields` and include every page in `filter.thumbnail_pages`. Check:
 
 - Text fits, is readable at phone size, has strong contrast and is not clipped or overlapping.
 - Product images keep their aspect ratio and packaging detail; no duplicated images, seams or artifacts.
 - Correct dimensions and page count for the requested format.
 - No typos or invented claims; offer wording matches what the user said.
 
-Fix defects without asking: open a transaction with `read-design` (`open_transaction: true`), stage repairs with `edit-design-v2` when it is listed (otherwise `edit-design`), inspect the returned draft thumbnails, and repeat. After two failed repairs of the same defect, try a simpler faithful layout or explain the blocker. Commit with `finalize: "commit"` in a separate call only after the user approves the preview.
+Stage repairs without asking. Pick a supported reader and editor before opening a transaction:
+
+- Use `read-design-v2` with `edit-design-v2` when both are exposed. Read with `open_transaction: true` and request `document` along with `thumbnails`. Follow the returned `code_guide` to stage code with `finalize: "keep_open"` and the returned transaction ID. Check the draft thumbnail, page content and layout warnings after each edit.
+- Use `read-design` with `edit-design` when both are exposed. Read with `open_transaction: true` and request `design_content` along with `thumbnails`. Stage operations with `finalize: "keep_open"` and the returned transaction ID. Check the draft thumbnails.
+- If neither pair is exposed, inspect with the available reader. Open a repair transaction only if the live tool schemas document a compatible pairing. Otherwise explain that inspection was possible and repairs could not be staged.
+
+After two failed repairs of the same defect, try a simpler faithful layout or explain the blocker. Show the repaired preview for approval. Once approved, call the same editor with the same transaction ID and `finalize: "commit"` in a separate call without code or operations. Re-read the saved design and verify the repair.
 
 ## 4. Offer
 

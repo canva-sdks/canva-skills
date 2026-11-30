@@ -61,8 +61,8 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 
 **Claude-specific version:** Claude loads `plugins/canva/claude-skills/canva-instagram-post/` instead of the shared
-skill. It uses the tools the Claude connector serves (for example `edit-design-v2`), names Canva formats instead of
-pixel sizes, and offers a short video before resizes and variations. It keeps the same
+skill. It prefers `read-design-v2` and uses the matching editor for repairs. It uses named Canva formats when creating
+designs and offers a short video before resizes and variations. It keeps the same
 `[skill:canva-instagram-post]` `user_intent` prefix, so usage is measured the same way on both hosts.
 
 ### canva-create-flyer
