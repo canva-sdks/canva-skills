@@ -60,6 +60,20 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Inspects every page for text fit, contrast, layering, and image proportions, and repairs defects before delivery
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 
+### canva-social-media-campaign
+
+Create a coordinated Instagram campaign in Canva from your brand references, website, images, or existing designs.
+
+**Use when:** You want a set of matching campaign assets, not a single post: by default a feed post, a three-page carousel, and a short vertical video.
+
+**Capabilities:**
+
+- Confirms a short campaign plan and the formats with you before creating anything
+- Takes layout, colour, type, and imagery cues from your website or supplied designs, and checks offers and dates against the source
+- Creates an editable 1080 × 1350 post and a three-page carousel merged into one design
+- Generates a 15-second 9:16 video and stitches a logo end card onto it as one playable MP4
+- Inspects every page and the final video for layout, logo, and copy defects, and repairs them before delivery
+
 ### canva-create-flyer
 
 Create a new single-page flyer in Canva from a brief, with every fact checked against what the user supplied.
@@ -274,6 +288,9 @@ Simply reference the skills naturally in your conversations:
 # Create flyer
 "Make a flyer for our spring open day on 14 March"
 
+# Social media campaign
+"Create an Instagram campaign for our winter sale from example.com"
+
 # Product ad
 "Make an Instagram ad for this product photo: Trail Runner, $165, Shop now"
 
@@ -335,7 +352,8 @@ canva-skills/
         │   ├── canva-implement-feedback/
         │   ├── canva-instagram-post/
         │   ├── canva-product-ad/
-        │   └── canva-resize-for-social-media/
+        │   ├── canva-resize-for-social-media/
+        │   └── canva-social-media-campaign/
         └── inactive-skills/              # Kept in repo, not registered by plugin hosts
             ├── branded-presentation/
             ├── classroom-helper/
