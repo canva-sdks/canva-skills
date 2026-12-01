@@ -1,11 +1,13 @@
 ---
 name: canva-resize-for-social-media
-description: Create channel-ready variants of an existing Canva campaign design. Use when users ask to resize or adapt one campaign for multiple social platforms, produce variants for each channel, turn landscape creative into vertical or square formats, create platform-specific versions, or prepare TikTok, Instagram, LinkedIn, Facebook, YouTube, Pinterest, X, or custom-dimension variations. When they ask for each channel or platform-ready variants and do not name placements or dimensions, use the default channel set in references/channel-formats.md. A named platform plus placement uses that file's lookup table. This skill creates resized copies and returns edit links; use the Canva editing workflow separately for supported layout, crop or copy changes.
+description: Resize existing Canva artwork for TikTok, Instagram, LinkedIn, Facebook, YouTube, Pinterest, X or custom dimensions. Use when users ask for size variants by channel, platform-ready resized copies, or vertical, square and landscape versions of the same artwork. Use the default set in references/channel-formats.md when no placements or dimensions are given, and its lookup table when the user names a platform and placement.
 ---
 
 # Canva Resize for Social Media
 
 Automatically resize a single Canva design into multiple social media formats.
+
+For a coordinated campaign that needs new messaging or layouts across assets, use the campaign workflow in `canva-instagram-post`.
 
 ## Overview
 

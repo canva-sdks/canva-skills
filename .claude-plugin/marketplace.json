@@ -5,12 +5,12 @@
   },
   "metadata": {
     "description": "Canva Skills for AI Agents",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "canva",
-      "source": "./plugins/canva",
+      "source": "./",
       "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server."
     }
   ]

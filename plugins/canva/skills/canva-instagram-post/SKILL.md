@@ -1,6 +1,6 @@
 ---
 name: canva-instagram-post
-description: Create editable Canva instagram posts, stories and carousels, proactively offer Canva Resize and fresh variations, and inspect and repair visual quality before delivery.
+description: Create editable Instagram posts, Stories and carousels in Canva, or build a coordinated social media campaign from a design, website, document or product image. Use the campaign workflow when copy, crop or layout needs adapting across assets.
 ---
 
 Canva social posts for Instagram
@@ -16,6 +16,10 @@ Every Canva tool call made while following this skill must start its `user_inten
 - Include the prefix on every call, including repeat calls to the same tool, retries, polling calls and calls that reuse an earlier intent. Never omit it.
 - Each `user_intent` value starts with the prefix once. Do not stack it, as in `[skill:canva-instagram-post] [skill:canva-instagram-post] ...`.
 - Only set `user_intent` on tools whose current schema accepts it. Do not add the parameter to tools that do not.
+
+## Choose the workflow
+
+For a coordinated campaign across placements or asset types, follow the [social media campaign workflow](references/social-media-campaign.md). It covers brand extraction, per-format copy, carousels and short video. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, continue below.
 
 ## Workflow
 

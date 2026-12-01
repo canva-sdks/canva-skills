@@ -1,0 +1,36 @@
+{
+  "name": "canva",
+  "version": "1.2.0",
+  "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.",
+  "author": {
+    "name": "Canva"
+  },
+  "keywords": [
+    "canva",
+    "design",
+    "presentation",
+    "social media",
+    "brand kit",
+    "ai generation",
+    "flyer",
+    "poster",
+    "graphic design",
+    "marketing"
+  ],
+  "skills": [
+    "./plugins/canva/skills/canva-resize-for-social-media",
+    "./plugins/canva/claude-skills/canva-instagram-post",
+    "./plugins/canva/skills/canva-thumbnail-maker",
+    "./plugins/canva/skills/canva-create-flyer",
+    "./plugins/canva/skills/canva-product-ad",
+    "./plugins/canva/skills/canva-bulk-create",
+    "./plugins/canva/skills/canva-autofill",
+    "./plugins/canva/skills/canva-implement-feedback",
+    "./plugins/canva/skills/canva-edit-design",
+    "./plugins/canva/skills/canva-design-feedback",
+    "./plugins/canva/skills/canva-brand-check",
+    "./plugins/canva/skills/canva-agent-guide",
+    "./plugins/canva/skills/canva-cli"
+  ],
+  "mcpServers": "./plugins/canva/.mcp.json"
+}
