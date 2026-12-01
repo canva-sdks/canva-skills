@@ -20,6 +20,7 @@
   "skills": [
     "./plugins/canva/skills/canva-resize-for-social-media",
     "./plugins/canva/claude-skills/canva-instagram-post",
+    "./plugins/canva/skills/canva-social-media-campaign",
     "./plugins/canva/skills/canva-thumbnail-maker",
     "./plugins/canva/skills/canva-create-flyer",
     "./plugins/canva/skills/canva-product-ad",
