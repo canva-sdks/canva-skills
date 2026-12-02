@@ -29,5 +29,7 @@ repository root. For a marketplace install, use
 `claude plugin details canva@canva-skills` to check that the inventory contains
 one `canva-instagram-post` skill and one `canva` MCP server.
 
-The public Claude directory has a separate publishing step. Use the repository
-root as the plugin source for that release.
+The public Claude directory scans `plugins/canva/` for its releases. Keep the
+manifest at `plugins/canva/.claude-plugin/plugin.json` with paths relative to
+that package. The directory build uses the shared Instagram skill in
+`plugins/canva/skills/`, which Claude discovers automatically.
