@@ -61,13 +61,6 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 - For a coordinated campaign, adapts the copy, crop, and layout from one source into a post, carousel, short video, or the placements you specify
 
-**Claude workflow:** Both Claude install routes use
-`plugins/canva/skills/canva-instagram-post/SKILL.md`. The workflow uses the
-user's original brief, checks every page before delivery, and offers a short
-video, resizes, or variations. It uses a compatible reader and editor for
-repairs and keeps the `[skill:canva-instagram-post]` attribution prefix.
-Other hosts follow the shared workflow linked from the same skill.
-
 ### canva-thumbnail-maker
 
 Create an editable YouTube thumbnail from the user's video or stills. It can sample recent thumbnails
