@@ -3,89 +3,67 @@ name: canva-instagram-post
 description: Create editable Instagram posts, Stories and carousels in Canva, or build a coordinated social media campaign from a design, website, document or product image. Use the campaign workflow when copy, crop or layout needs adapting across assets.
 ---
 
-Canva social posts for Instagram
+# Canva Instagram post
 
-Create one strong design, then expand it into a consistent social media campaign. Use connected Canva tools. 
+In Claude, follow the workflow below. On other hosts, follow the [shared Instagram workflow](references/shared-workflow.md).
 
-## Required `user_intent` prefix
+Create the requested editable Instagram design in Canva. Check it before delivering it in your reply, then offer to expand it into more formats.
 
-Every Canva tool call made while following this skill must start its `user_intent` value with `[skill:canva-instagram-post]`, followed by a space and the plain-language intent. This applies to every step below, including inspection, creation, resizing, editing, autofill, repair and commit calls.
+## Attribution
 
-- Format: `[skill:canva-instagram-post] <intent>`
-- Example: `[skill:canva-instagram-post] Create an Instagram post announcing the spring menu launch`
-- Include the prefix on every call, including repeat calls to the same tool, retries, polling calls and calls that reuse an earlier intent. Never omit it.
-- Each `user_intent` value starts with the prefix once. Do not stack it, as in `[skill:canva-instagram-post] [skill:canva-instagram-post] ...`.
-- Only set `user_intent` on tools whose current schema accepts it. Do not add the parameter to tools that do not.
+On every Canva tool call in this workflow, start `user_intent` with `[skill:canva-instagram-post]`, then a space and the intent. Include it once per value, including on retries and polls, whenever the tool schema accepts `user_intent`.
 
 ## Choose the workflow
 
-For a coordinated campaign across placements or asset types, follow the [social media campaign workflow](references/social-media-campaign.md). It covers brand extraction, per-format copy, carousels and short video. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, continue below.
+For a coordinated campaign across placements or asset types, follow the [social media campaign workflow](references/claude-social-media-campaign.md). It covers brand extraction, per-format copy, carousels and short video. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, continue below.
 
-## Workflow
+## 1. Understand
 
-### 1. Understand
+Use the facts, photos, offer and brand references the user supplied. Ask one grouped question only when missing information materially affects the design.
 
-Use the supplied facts, photos, intent and brand references. Inspect existing designs before changing them. Ask only for missing information that materially affects the design. 
+- For an existing design, use its supplied link or `search-designs`, then inspect its pages with the reader in step 3. If the user already asked to adapt it, use it directly as the source in step 5.
+- Use `list-brand-kits` for the user's brand and `search-brand-templates` for named templates.
+- Use `upload-asset-from-url` for public image URLs. For local attachments, use `create-upload-url` and upload the original bytes as instructed if the host can access them. Report any reference you cannot use.
 
-**Tools, when needed:**
-- `search-designs`: Find an existing design.
-- `read-design` or `read-design-v2`: Read content, metadata and previews with the reader the host exposes.
-- `get-design-pages`: Check pages and their order.
-- `get-assets`: Identify images before replacing them.
-- `list-brand-kits` / `search-brand-templates`: Find requested brand resources.
+## 2. Create
 
-### 2. Create
+- Pass the user's prompt verbatim as the `create-design` brief, with any context the user supplied. Add inferred style, layout or copy only when asked to enhance the prompt. Apply the quality checks after generation.
+- Use a named Canva format such as `Instagram Post (Portrait)` or `Instagram Story` and keep any requested carousel slide count. Pass supplied design and uploaded asset IDs in `references`, and the selected `brand_kit_id` for an on-brand design.
+- For a named brand template, create a copy with `create-design-from-brand-template`. To fill its fields, use `get-brand-template-dataset` then `autofill-design`.
+- When no creation widget is shown and the job is pending, use `get-create-design-async-job` with the job ID, latest continuation token and the returned wait instructions. When the widget handles polling, use the completed design if the host provides its ID. If the widget withholds the ID, ask for its edit link to continue inspection. Keep the existing job and report any pending or unverified result.
 
-Send the user's prompt, intent and relevant context to Canva. Pass the Canva IDs for reference images and designs. Preserve product imagery, packaging and factual claims. Fix visible defects before using the result as a template.
+## 3. Inspect and repair
 
-**Tools:**
-- `create-design`: Create a new editable post. Use the chosen brand kit when requested. For an existing Brand Template, use `create-design-from-brand-template` for an unfilled copy or `get-brand-template-dataset` then `autofill-design` to populate named fields.
-- `upload-asset-from-url`: Upload reference media when needed and supported by its inputs.
-- `get-create-design-async-job`: If no widget is shown, poll with the returned job ID and continuation token, following the polling instructions.
+Use `read-design-v2` when available or `read-design`. Get the actual page count, then request `thumbnails` in `filter.fields` and every one-based page number in `filter.thumbnail_pages`. Report any visual check you cannot perform. On every page, check:
 
-### 3. Offer
+- Text fits at phone size with readable contrast, correct spelling and clear space around dividers.
+- Layers appear in the intended order. Product imagery keeps its proportions and packaging, with no duplicate layers or visible seams.
+- Page count, order and dimensions match the request. Wording and claims match the user's brief.
 
-After delivering the first quality-checked design, ask once:
+Stage repairs without asking. Pick a supported reader and editor before opening a transaction:
 
-"Would you like me to use Canva Resize for Facebook and Instagram Stories, create fresh variations for your next posts, or both?"
+- Use `read-design-v2` with `edit-design-v2` when both are exposed. Read with `open_transaction: true` and request `document` and `thumbnails`. Follow the returned `code_guide` to stage code with `finalize: "keep_open"`, the transaction ID and the affected one-based `page_index`. Check the draft thumbnail, page content and layout warnings after each edit.
+- Use `read-design` with `edit-design` when both are exposed. Read with `open_transaction: true` and request `design_content` and `thumbnails`. Stage operations with `finalize: "keep_open"`, the transaction ID and the affected one-based `page_index`. Inspect the returned draft thumbnails.
+- If neither pair is exposed, inspect with the available reader and report any repairs you cannot stage.
 
-Skip this if already answered. Create extras only when accepted.
+After two failed repairs of the same defect, try a simpler faithful layout or explain the blocker. When repairs are staged, finish them before asking once for approval of the preview. On approval, call the same editor with the same transaction ID and `finalize: "commit"` in a separate call without code or operations. Re-read the saved design and verify the repair.
 
-**Tools:** None until the user accepts.
+## 4. Deliver and offer
 
-### 4. Adapt
+Return the edit link, format and verified page count. Identify drafts and incomplete checks explicitly. When delivering the first design that passes inspection, offer the available follow-ups once. For example:
 
-Reuse the approved design. Preserve factual claims and translate naturally. Respect the requested count. Let the user choose separate files or extra pages. Inspect and repair each adaptation.
+"Would you like me to turn this into a short video, resize it for Instagram Stories and Facebook, or create fresh variations for your next posts?"
 
-**Tools, as appropriate:**
-- `resize-design`: Create another format using explicit target dimensions; preserve the returned new design ID.
-- `read-design` and `edit-design`: Open a transaction and stage wording, translation or layout changes. Follow the host-specific pairing in `canva-edit-design`.
-- `get-design-dataset` then `autofill-design`: Populate named fields in an existing design.
-- `get-brand-template-dataset`: Check a Brand Template's fields before using its supported creation/autofill route.
+Create extras only when requested or accepted. Skip the offer if the user already answered it.
 
-### 5. Inspect and Repair
+## 5. Adapt
 
-Visually check every page for text fit, readability, layering, alignment, image proportions and correct dimensions. Repair defects within the requested design, then inspect fresh previews without asking permission for each edit. Preserve the user's copy and creative direction. Recheck after merging or exporting. Tool success is not visual approval; disclose checks that remain blocked.
+- Resize: call `resize-design` with the target pixel dimensions and keep the returned design ID. If access is denied and the result includes an upgrade link, show that link.
+- Video: use `get-video-production-guide` to list guides and fetch the selected guide. Follow its inputs and `create-video`'s approval and AI-limit instructions. Poll `get-video-generation-status` as directed.
+- Variations: reuse the inspected design as a reference and preserve claims. Translate naturally when asked. Respect the requested count and let the user choose separate designs or extra pages when unspecified. Use `create-design` for separate designs. Keep colours, fonts and logo placement consistent in a carousel and give each slide a distinct message.
 
-**Tools:**
-- Use the available design reader or `get-design-pages` to inspect saved previews and page information.
-- `get-assets`: Identify media when needed.
-- Use the same editing tool to stage repairs and inspect the returned draft previews.
+Repeat step 3 and return the resulting edit links for each new design, including after merging or exporting.
 
-### 6. Deliver
+## Safeguards
 
-Finish repairs before requesting any required save approval. Request one batched approval when the tool requires it, explaining that requirement. Save, verify the result and return edit links with page details. Never describe drafts as saved or designs as published.
-
-**Tools:**
-- After explicit approval of the preview, use the same editing tool with `finalize: "commit"` in a separate call.
-- Use the available design reader or `get-design-pages` to verify the saved result.
-
-**Tool rule:** Follow current tool schemas, including how to open editing transactions. Prefix every `user_intent` with `[skill:canva-instagram-post]` on every call, including repeat calls. Preserve returned design, transaction and job IDs. Use `create-design` instead of legacy generation tools when available.
-
-## Quality and tool requirements
-
-Use the Canva tools available in the host assistant and follow their current requirements. This skill supplies instructions, not a Canva connection; if the necessary tools are unavailable, explain what is missing without claiming a design was created or saved.
-
-Preserve image aspect ratios and packaging details. Keep dividers outside the final text bounds. Check for clipped text, duplicate layers, exposed image seams and unreadable contrast. Inspect every page at readable and phone-feed sizes after repairs; metadata alone does not prove visual quality. If a preview cannot be inspected, disclose that limitation. After two unsuccessful repairs of the same defect, try a simpler faithful layout or explain the remaining blocker.
-
-Verify the actual page count, order and dimensions; do not assume generation returned every requested variation. Keep design IDs and pending work so retries do not create duplicate batches. Never publish or expand the task beyond the user’s request.
+Keep design, transaction and job IDs so retries reuse pending work. If a required tool is unavailable, say which action could not be completed. Keep the work within the user's request and leave designs unpublished.

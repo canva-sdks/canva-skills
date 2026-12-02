@@ -61,10 +61,12 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 - For a coordinated campaign, adapts the copy, crop, and layout from one source into a post, carousel, short video, or the placements you specify
 
-**Claude-specific version:** The Claude plugin loads the skill from
-`plugins/canva/claude-skills/canva-instagram-post/`. It uses the user's original brief, checks every page before
-delivery, and offers a short video, resizes, or variations. It uses a compatible reader and editor for repairs
-and keeps the `[skill:canva-instagram-post]` attribution prefix.
+**Claude workflow:** Both Claude install routes use
+`plugins/canva/skills/canva-instagram-post/SKILL.md`. The workflow uses the
+user's original brief, checks every page before delivery, and offers a short
+video, resizes, or variations. It uses a compatible reader and editor for
+repairs and keeps the `[skill:canva-instagram-post]` attribution prefix.
+Other hosts follow the shared workflow linked from the same skill.
 
 ### canva-thumbnail-maker
 
@@ -349,6 +351,7 @@ canva-skills/
 └── plugins/
     └── canva/
         ├── README.md
+        ├── .claude-plugin/plugin.json    # Public Claude directory manifest
         ├── .cursor-plugin/plugin.json    # Cursor plugin manifest
         ├── .codex-plugin/plugin.json     # Codex plugin manifest
         ├── .cursor/                      # Cursor project config when opening package directly
@@ -366,8 +369,6 @@ canva-skills/
         │   ├── canva-resize-for-social-media/
         │   ├── canva-social-media-campaign/
         │   └── canva-thumbnail-maker/
-        ├── claude-skills/                # Claude-specific versions; replace the shared skill of the same name on Claude
-        │   └── canva-instagram-post/
         └── inactive-skills/              # Kept in repo, not registered by plugin hosts
             ├── branded-presentation/
             ├── classroom-helper/
@@ -382,7 +383,7 @@ To add a new skill:
 1. Create a new directory under `plugins/canva/inactive-skills/` while drafting, or under `plugins/canva/skills/` when it should be exposed by every plugin host
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
-4. Register active Claude skills in `.claude-plugin/plugin.json`. Cursor and Codex discover skills from `plugins/canva/skills/`
+4. Register active Claude skills in both Claude manifests. Cursor and Codex discover skills from `plugins/canva/skills/`
 5. Update this README with the new skill
 
 ## License
