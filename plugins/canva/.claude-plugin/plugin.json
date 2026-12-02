@@ -19,7 +19,7 @@
   ],
   "skills": [
     "./skills/canva-resize-for-social-media",
-    "./claude-skills/canva-instagram-post",
+    "./skills/canva-instagram-post",
     "./skills/canva-social-media-campaign",
     "./skills/canva-thumbnail-maker",
     "./skills/canva-create-flyer",
