@@ -45,7 +45,7 @@ Read each exposed tool's description for its inputs and limits. Some routes, inc
 | To read, summarise, or review a design | `read-design` or `read-design-v2`, whichever the host exposes | Request thumbnails for visual review |
 | A different size or channel format | `resize-design` | One call per target canvas; each makes a new design |
 | A copy, or pages combined across designs | `copy-design` for a duplicate | `merge-designs` when combining pages from different designs |
-| A file to download (PDF, PNG, PPTX, MP4) | `get-export-formats` when available | `export-design` when available, or use the Canva editor |
+| A file to download (PDF, PNG, PPTX, MP4) | If both export tools are available, confirm the format and pages with `get-export-formats` | Use `export-design` for a supported export. Otherwise, share the edit link and direct the user to **Share > Download** |
 | To bring in a public file or web page | `import-design-from-url` | Public HTTPS only |
 | To use their own photos, logo, or video in a design | `upload-asset-from-url` for a public URL or an attachment if the live schema accepts one, or `create-upload-url` if the host supports direct upload | Use the returned ID with the available editing tool or `autofill-design`. Use `get-assets` to inspect known asset IDs |
 | To read or answer review comments | `list-comments` and, where exposed, `list-replies` | Use `reply-to-comment` or `comment-on-design` if available and requested |

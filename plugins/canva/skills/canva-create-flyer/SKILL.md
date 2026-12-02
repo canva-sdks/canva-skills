@@ -134,7 +134,7 @@ Read the result with the available design reader, requesting page metadata, page
 - **Legibility.** Look at the rendered page: headline reads first; no clipped or overlapping text; no stray separators; body text contrasts with its background; nothing important sits against the page edge, where a print trim can cut it; logos and photos are not stretched.
 - **Words inside images.** Generated photos can contain signs or labels with wording nobody supplied. They do not appear in the page content, only in the rendered page, so read the image areas too.
 
-A newly generated page often has no stored thumbnail yet. When the reader reports none, export the flyer page as a PNG with `get-export-formats` and `export-design` and inspect that. If no preview can be inspected at all, say so in the report instead of assuming it is fine.
+A newly generated page often has no stored thumbnail yet. If the reader provides no usable thumbnail and both export tools are available, confirm PNG support for the flyer page with `get-export-formats`, then inspect that page via `export-design`. If you cannot inspect an image, report that the visual check remains open and give the user the edit link.
 
 ### 9. Repair
 
@@ -153,7 +153,7 @@ Report, in this order:
 3. Assumptions made (paper size, orientation, copy that was cut with agreement).
 4. Anything unverified or unfixed, and the manual steps left for the Canva editor (a QR code, or bleed and crop marks if the printer requires them).
 
-Export only when the user asks for a file. Call `get-export-formats` first, then `export-design`: PDF for print, PNG for sharing on screen. Export the flyer page only, unless the user asked for a double-sided flyer. If export is not exposed, point the user to Share > Download in the Canva editor.
+Deliver an exported file only when the user asks for one. If both export tools are available, use `get-export-formats` to confirm PDF for print or PNG for screen sharing, then use `export-design` for the flyer page. Include both flyer pages if the user asked for a double-sided flyer. If either tool or the requested export is unavailable, give the edit link and point the user to **Share > Download**.
 
 When the completed job response carries print information, follow the instruction in the `get-create-design-async-job` description about offering Canva Print.
 
