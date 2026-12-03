@@ -26,7 +26,7 @@
     "./skills/canva-product-ad",
     "./skills/canva-bulk-create",
     "./skills/canva-autofill",
-    "./claude-skills/canva-template-autofill-setup",
+    "./skills/canva-template-autofill-setup",
     "./skills/canva-implement-feedback",
     "./skills/canva-edit-design",
     "./skills/canva-design-feedback",

@@ -367,6 +367,7 @@ canva-skills/
         │   ├── canva-product-ad/
         │   ├── canva-resize-for-social-media/
         │   ├── canva-social-media-campaign/
+        │   ├── canva-template-autofill-setup/
         │   └── canva-thumbnail-maker/
         ├── claude-skills/                # Claude-specific skills and references
         │   └── canva-instagram-post/
