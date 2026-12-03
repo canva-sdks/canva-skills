@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "canva",
-      "source": "./",
+      "source": "./plugins/canva",
       "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server."
     }
   ]

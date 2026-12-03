@@ -339,8 +339,7 @@ canva-skills/
 │   └── marketplace.json
 ├── .claude-plugin/                       # Claude marketplace entrypoint
 │   ├── README.md
-│   ├── marketplace.json
-│   └── plugin.json                       # Claude plugin manifest
+│   └── marketplace.json
 ├── .cursor-plugin/                       # Cursor marketplace entrypoint
 │   ├── README.md
 │   └── marketplace.json
@@ -351,6 +350,7 @@ canva-skills/
 └── plugins/
     └── canva/
         ├── README.md
+        ├── .claude-plugin/plugin.json    # Claude plugin manifest
         ├── .cursor-plugin/plugin.json    # Cursor plugin manifest
         ├── .codex-plugin/plugin.json     # Codex plugin manifest
         ├── .cursor/                      # Cursor project config when opening package directly
@@ -384,7 +384,7 @@ To add a new skill:
 1. Create a new directory under `plugins/canva/inactive-skills/` while drafting, or under `plugins/canva/skills/` when it should be exposed by every plugin host
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
-4. Register active Claude skills in `.claude-plugin/plugin.json`. Cursor and Codex discover skills from `plugins/canva/skills/`
+4. Register active Claude skills in `plugins/canva/.claude-plugin/plugin.json`. Cursor and Codex discover skills from `plugins/canva/skills/`
 5. Update this README with the new skill
 
 ## License
