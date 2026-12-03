@@ -1,11 +1,11 @@
 ---
 name: canva-instagram-post
-description: Create editable Instagram posts, Stories and carousels in Canva, or build a coordinated social media campaign from a design, website, document or product image. Use the campaign workflow when copy, crop or layout needs adapting across assets.
+description: Create one editable Instagram feed post, Story, or multi-page carousel in Canva from a brief or brand reference.
 ---
 
 Canva social posts for Instagram
 
-Create one strong design, then expand it into a consistent social media campaign. Use connected Canva tools. 
+Create and inspect the requested editable Instagram design with the connected Canva tools.
 
 ## Required `user_intent` prefix
 
@@ -19,13 +19,13 @@ Every Canva tool call made while following this skill must start its `user_inten
 
 ## Choose the workflow
 
-For a coordinated campaign across placements or asset types, follow the [social media campaign workflow](references/social-media-campaign.md). It covers brand extraction, per-format copy, carousels and short video. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, continue below.
+For a coordinated campaign across placements or asset types, use `canva-social-media-campaign`. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, including a carousel, continue below.
 
 ## Workflow
 
 ### 1. Understand
 
-Use the supplied facts, photos, intent and brand references. Inspect existing designs before changing them. Ask only for missing information that materially affects the design. 
+Use the supplied facts, photos, intent and brand references. Inspect existing designs before changing them. Ask only for missing information that materially affects the design.
 
 **Tools, when needed:**
 - `search-designs`: Find an existing design.
@@ -38,10 +38,12 @@ Use the supplied facts, photos, intent and brand references. Inspect existing de
 
 Send the user's prompt, intent and relevant context to Canva. Pass the Canva IDs for reference images and designs. Preserve product imagery, packaging and factual claims. Fix visible defects before using the result as a template.
 
+Pass the user's original prompt verbatim with their supplied context. Add creative direction or copy when the user asks for it. Choose the named Canva format where supported, such as `Instagram Post (Portrait)` or `Instagram Story`, and verify any requested dimensions and page count.
+
 **Tools:**
 - `create-design`: Create a new editable post. Use the chosen brand kit when requested. For an existing Brand Template, use `create-design-from-brand-template` for an unfilled copy or `get-brand-template-dataset` then `autofill-design` to populate named fields.
 - `upload-asset-from-url`: Upload reference media when needed and supported by its inputs.
-- `get-create-design-async-job`: If no widget is shown, poll with the returned job ID and continuation token, following the polling instructions.
+- `get-create-design-async-job`: If no widget is polling, use the returned job ID, continuation token and wait instructions. If a widget is polling, use the completed design ID when the host exposes it. Ask for the edit link if the completed widget withholds the ID and inspection needs it.
 
 ### 3. Offer
 

@@ -1,10 +1,8 @@
 # Claude Marketplace Entrypoint
 
-The Claude marketplace installs the repository root as the `canva` plugin.
-Claude automatically scans a plugin's top-level `skills/` directory. The
-root-level manifest lists the skills it should load explicitly, including the
-Claude version of `canva-instagram-post`, and references the shared Canva MCP
-configuration.
+The GitHub marketplace and the public Claude directory install the same Canva
+plugin from `plugins/canva/`. Its manifest is
+[`plugins/canva/.claude-plugin/plugin.json`](../plugins/canva/.claude-plugin/plugin.json).
 
 Install from GitHub with:
 
@@ -24,12 +22,6 @@ and update the plugin:
 Then connect the Canva MCP server and sign in when prompted. To try the Instagram
 workflow, ask "Create an editable Instagram post in Canva for my spring menu launch."
 
-To test a local checkout in Claude Code, run `claude --plugin-dir .` from the
-repository root. For a marketplace install, use
-`claude plugin details canva@canva-skills` to check that the inventory contains
-one `canva-instagram-post` skill and one `canva` MCP server.
-
-The public Claude directory scans `plugins/canva/` for its releases. Keep the
-manifest at `plugins/canva/.claude-plugin/plugin.json` with paths relative to
-that package. The directory build uses the shared Instagram skill in
-`plugins/canva/skills/`, which Claude discovers automatically.
+To test a local checkout in Claude Code, run `claude --plugin-dir ./plugins/canva`
+from the repository root. After a marketplace install, use
+`claude plugin details canva@canva-skills` to inspect the installed package.
