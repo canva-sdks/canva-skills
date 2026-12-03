@@ -1,7 +1,9 @@
 # Claude Marketplace Entrypoint
 
-The GitHub marketplace installs the repository root as the `canva` plugin.
-The root manifest lists its skills and references the shared Canva MCP
+The Claude marketplace installs the repository root as the `canva` plugin.
+Claude automatically scans a plugin's top-level `skills/` directory. The
+root-level manifest lists the skills it should load explicitly, including the
+Claude version of `canva-instagram-post`, and references the shared Canva MCP
 configuration.
 
 Install from GitHub with:
@@ -29,7 +31,5 @@ one `canva-instagram-post` skill and one `canva` MCP server.
 
 The public Claude directory scans `plugins/canva/` for its releases. Keep the
 manifest at `plugins/canva/.claude-plugin/plugin.json` with paths relative to
-that package. Both manifests load `plugins/canva/skills/canva-instagram-post/`,
-whose `SKILL.md` contains the Claude workflow and links to the workflow for
-other hosts. The directory discovers the same entry under its top-level
-`skills/` directory.
+that package. The directory build uses the shared Instagram skill in
+`plugins/canva/skills/`, which Claude discovers automatically.

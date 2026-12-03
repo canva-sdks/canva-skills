@@ -49,7 +49,7 @@ Resize designs for multiple social media platforms (Facebook, Instagram, LinkedI
 
 ### canva-instagram-post
 
-Create one editable Instagram post, Story, or carousel in Canva.
+Create one editable Instagram feed post, Story, or carousel in Canva.
 
 **Use when:** You want a new Instagram design built from your facts, photos, or brand resources, with optional resized formats and fresh variations.
 
@@ -59,7 +59,12 @@ Create one editable Instagram post, Story, or carousel in Canva.
 - Offers Canva Resize for Facebook and Instagram Stories, fresh variations, or both, after the first design
 - Inspects every page for text fit, contrast, layering, and image proportions, and repairs defects before delivery
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
-- Routes coordinated requests across formats to [canva-social-media-campaign](plugins/canva/skills/canva-social-media-campaign/SKILL.md)
+- Routes coordinated requests to [canva-social-media-campaign](plugins/canva/skills/canva-social-media-campaign/SKILL.md)
+
+**Claude-specific version:** The Claude plugin loads the skill from
+`plugins/canva/claude-skills/canva-instagram-post/`. It uses the user's original brief, checks every page before
+delivery, and offers a short video, resizes, or variations. It uses a compatible reader and editor for repairs
+and keeps the `[skill:canva-instagram-post]` attribution prefix.
 
 ### canva-thumbnail-maker
 
@@ -68,9 +73,9 @@ for composition ideas, select a real frame, and check that the final design read
 
 ### canva-social-media-campaign
 
-Create a coordinated social campaign in Canva from your brand references, website, images, or existing designs. Adapt the copy, crop, and layout to each requested placement.
+Create a coordinated Instagram campaign in Canva from your brand references, website, images, or existing designs.
 
-**Use when:** You want a set of matching campaign assets. The default Instagram set is a feed post, a three-page carousel, and a short vertical video.
+**Use when:** You want a set of matching campaign assets, not a single post: by default a feed post, a three-page carousel, and a short vertical video.
 
 **Capabilities:**
 
@@ -344,7 +349,6 @@ canva-skills/
 └── plugins/
     └── canva/
         ├── README.md
-        ├── .claude-plugin/plugin.json    # Public Claude directory manifest
         ├── .cursor-plugin/plugin.json    # Cursor plugin manifest
         ├── .codex-plugin/plugin.json     # Codex plugin manifest
         ├── .cursor/                      # Cursor project config when opening package directly
@@ -362,6 +366,8 @@ canva-skills/
         │   ├── canva-resize-for-social-media/
         │   ├── canva-social-media-campaign/
         │   └── canva-thumbnail-maker/
+        ├── claude-skills/                # Claude-specific versions; replace the shared skill of the same name on Claude
+        │   └── canva-instagram-post/
         └── inactive-skills/              # Kept in repo, not registered by plugin hosts
             ├── branded-presentation/
             ├── classroom-helper/
@@ -376,7 +382,7 @@ To add a new skill:
 1. Create a new directory under `plugins/canva/inactive-skills/` while drafting, or under `plugins/canva/skills/` when it should be exposed by every plugin host
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
-4. Register active Claude skills in both Claude manifests. Cursor and Codex discover skills from `plugins/canva/skills/`
+4. Register active Claude skills in `.claude-plugin/plugin.json`. Cursor and Codex discover skills from `plugins/canva/skills/`
 5. Update this README with the new skill
 
 ## License
