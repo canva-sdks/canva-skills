@@ -138,6 +138,10 @@ Populate Canva Brand Templates (or existing designs) with structured data throug
 - Leaves missing data unfilled and reports placeholder fields rather than inventing content
 - Explains when a template has no data fields and offers setup or alternatives
 
+### canva-template-autofill-setup (Claude)
+
+Turn a Canva design into a reusable template. Claude proposes which text, images and charts should change, asks you to approve the fields, tags a working copy and checks the saved fields and layout. Ask “Make this promo reusable so I can swap the smoothie, photo and price each week.”
+
 ### canva-implement-feedback
 
 Implement reviewer feedback on a Canva design: read comment threads and apply the changes the API supports.
@@ -364,7 +368,7 @@ canva-skills/
         │   ├── canva-resize-for-social-media/
         │   ├── canva-social-media-campaign/
         │   └── canva-thumbnail-maker/
-        ├── claude-skills/                # Archived Claude-specific instructions
+        ├── claude-skills/                # Claude-specific skills and references
         │   └── canva-instagram-post/
         └── inactive-skills/              # Kept in repo, not registered by plugin hosts
             ├── branded-presentation/
