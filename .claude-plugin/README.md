@@ -2,9 +2,9 @@
 
 The Claude marketplace installs the repository root as the `canva` plugin.
 Claude automatically scans a plugin's top-level `skills/` directory. The
-root-level manifest lists the skills it should load explicitly, including the
-Claude version of `canva-instagram-post`, and references the shared Canva MCP
-configuration.
+root-level manifest lists the skills it should load explicitly and references
+the shared Canva MCP configuration. Both Claude install paths use the shared
+`canva-instagram-post` skill in `plugins/canva/skills/`.
 
 Install from GitHub with:
 

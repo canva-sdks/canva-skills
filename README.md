@@ -61,10 +61,8 @@ Create one editable Instagram feed post, Story, or carousel in Canva.
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 - Routes coordinated requests to [canva-social-media-campaign](plugins/canva/skills/canva-social-media-campaign/SKILL.md)
 
-**Claude-specific version:** The Claude plugin loads the skill from
-`plugins/canva/claude-skills/canva-instagram-post/`. It uses the user's original brief, checks every page before
-delivery, and offers a short video, resizes, or variations. It uses a compatible reader and editor for repairs
-and keeps the `[skill:canva-instagram-post]` attribution prefix.
+The Claude directory and GitHub marketplace load the shared skill from
+`plugins/canva/skills/canva-instagram-post/`.
 
 ### canva-thumbnail-maker
 
@@ -366,7 +364,7 @@ canva-skills/
         │   ├── canva-resize-for-social-media/
         │   ├── canva-social-media-campaign/
         │   └── canva-thumbnail-maker/
-        ├── claude-skills/                # Claude-specific versions; replace the shared skill of the same name on Claude
+        ├── claude-skills/                # Archived Claude-specific instructions
         │   └── canva-instagram-post/
         └── inactive-skills/              # Kept in repo, not registered by plugin hosts
             ├── branded-presentation/

@@ -19,9 +19,7 @@ Every Canva tool call made while following this skill must start its `user_inten
 
 ## Choose the workflow
 
-For a coordinated campaign across placements or asset types, use `canva-social-media-campaign`. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, including a carousel, continue with the applicable workflow.
-
-In Claude, follow the [Claude Instagram workflow](../../claude-skills/canva-instagram-post/SKILL.md) when the host can read it. The shared workflow below is available on other hosts and when the Claude workflow is unavailable.
+For a coordinated campaign across placements or asset types, use `canva-social-media-campaign`. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, including a carousel, continue below.
 
 ## Workflow
 
@@ -40,10 +38,12 @@ Use the supplied facts, photos, intent and brand references. Inspect existing de
 
 Send the user's prompt, intent and relevant context to Canva. Pass the Canva IDs for reference images and designs. Preserve product imagery, packaging and factual claims. Fix visible defects before using the result as a template.
 
+In Claude, pass the user's original prompt verbatim with their supplied context. Add creative direction or copy when the user asks for it. Choose the named Canva format where supported, such as `Instagram Post (Portrait)` or `Instagram Story`, and verify any requested dimensions and page count.
+
 **Tools:**
 - `create-design`: Create a new editable post. Use the chosen brand kit when requested. For an existing Brand Template, use `create-design-from-brand-template` for an unfilled copy or `get-brand-template-dataset` then `autofill-design` to populate named fields.
 - `upload-asset-from-url`: Upload reference media when needed and supported by its inputs.
-- `get-create-design-async-job`: If no widget is shown, poll with the returned job ID and continuation token, following the polling instructions.
+- `get-create-design-async-job`: If no widget is polling, use the returned job ID, continuation token and wait instructions. If a widget is polling, use the completed design ID when the host exposes it. Ask for the edit link if the completed widget withholds the ID and inspection needs it.
 
 ### 3. Offer
 

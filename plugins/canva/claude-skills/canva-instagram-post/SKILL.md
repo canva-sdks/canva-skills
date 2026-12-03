@@ -1,6 +1,6 @@
 ---
 name: canva-instagram-post
-description: Create one editable Instagram feed post, Story, or multi-page carousel in Canva from a brief or brand reference.
+description: Create editable Instagram posts, Stories and carousels in Canva, or build a coordinated social media campaign from a design, website, document or product image. Use the campaign workflow when copy, crop or layout needs adapting across assets.
 ---
 
 # Canva Instagram post
@@ -13,7 +13,7 @@ On every Canva tool call in this workflow, start `user_intent` with `[skill:canv
 
 ## Choose the workflow
 
-For a coordinated campaign across placements or asset types, use `canva-social-media-campaign`. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, including a carousel, continue below.
+For a coordinated campaign across placements or asset types, follow the [social media campaign workflow](references/social-media-campaign.md). It covers brand extraction, per-format copy, carousels and short video. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, continue below.
 
 ## 1. Understand
 
