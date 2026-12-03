@@ -14,9 +14,9 @@ The user has a Canva design or brand template and wants to reuse it with changin
 - "I want to reuse this deck every time with new content."
 - "Make this template fillable from my emails / CRM / sheet."
 - "Set this up so I can generate one per client / week / customer."
-- "Prep this template so Claude can fill it for me."
+- "Prep this template so you can fill it for me."
 
-Input: a Canva design or brand template link URL. If the user gives neither, ask whether they want Claude to create a new design for them, or point them to Canva's template library to pick one: https://www.canva.com/templates
+Input: a Canva design or brand template link URL. If the user gives neither, ask whether they want you to create a new design for them, or point them to Canva's template library to pick one: https://www.canva.com/templates
 
 ## Workflow
 
@@ -52,7 +52,7 @@ Input: a Canva design or brand template link URL. If the user gives neither, ask
 
 9. **Hand back.** Share the tagged design link and a grouped field table (cover/closing, sections, charts). State how many fields were created and what was intentionally left fixed. Do not publish a brand template unless the user asks. If they do and publishing is denied, report it plainly and give them the manual route (Share, then Publish as brand template).
 
-10. **Offer the next step.** Ask if they'd like Claude to fill a copy now from their data source (`autofill-design` with the tagged design's ID, creating a new design each time), and ask about any fill preferences (for example, which company details to show on the cover).
+10. **Offer the next step.** Ask if they'd like you to fill a copy now from their data source (`autofill-design` with the tagged design's ID, creating a new design each time), and ask about any fill preferences (for example, which company details to show on the cover).
 
 ## When the user then fills the design
 
