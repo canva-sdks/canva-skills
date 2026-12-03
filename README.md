@@ -49,7 +49,7 @@ Resize designs for multiple social media platforms (Facebook, Instagram, LinkedI
 
 ### canva-instagram-post
 
-Create editable Instagram posts, stories, and carousels in Canva, then expand them into a consistent campaign.
+Create one editable Instagram post, Story, or carousel in Canva.
 
 **Use when:** You want a new Instagram design built from your facts, photos, or brand resources, with optional resized formats and fresh variations.
 
@@ -59,7 +59,7 @@ Create editable Instagram posts, stories, and carousels in Canva, then expand th
 - Offers Canva Resize for Facebook and Instagram Stories, fresh variations, or both, after the first design
 - Inspects every page for text fit, contrast, layering, and image proportions, and repairs defects before delivery
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
-- For a coordinated campaign, adapts the copy, crop, and layout from one source into a post, carousel, short video, or the placements you specify
+- Routes coordinated requests across formats to [canva-social-media-campaign](plugins/canva/skills/canva-social-media-campaign/SKILL.md)
 
 ### canva-thumbnail-maker
 
@@ -68,9 +68,9 @@ for composition ideas, select a real frame, and check that the final design read
 
 ### canva-social-media-campaign
 
-Create a coordinated Instagram campaign in Canva from your brand references, website, images, or existing designs.
+Create a coordinated social campaign in Canva from your brand references, website, images, or existing designs. Adapt the copy, crop, and layout to each requested placement.
 
-**Use when:** You want a set of matching campaign assets, not a single post: by default a feed post, a three-page carousel, and a short vertical video.
+**Use when:** You want a set of matching campaign assets. The default Instagram set is a feed post, a three-page carousel, and a short vertical video.
 
 **Capabilities:**
 

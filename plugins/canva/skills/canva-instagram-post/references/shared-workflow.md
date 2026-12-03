@@ -1,6 +1,6 @@
 # Canva social posts for Instagram
 
-Create one strong design, then expand it into a consistent social media campaign. Use connected Canva tools.
+Create and inspect the requested editable Instagram design with the connected Canva tools.
 
 ## Required `user_intent` prefix
 
@@ -11,10 +11,6 @@ Every Canva tool call made while following this skill must start its `user_inten
 - Include the prefix on every call, including repeat calls to the same tool, retries, polling calls and calls that reuse an earlier intent. Never omit it.
 - Each `user_intent` value starts with the prefix once. Do not stack it, as in `[skill:canva-instagram-post] [skill:canva-instagram-post] ...`.
 - Only set `user_intent` on tools whose current schema accepts it. Do not add the parameter to tools that do not.
-
-## Choose the workflow
-
-For a coordinated campaign across placements or asset types, follow the [social media campaign workflow](social-media-campaign.md). It covers brand extraction, per-format copy, carousels and short video. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, continue below.
 
 ## Workflow
 

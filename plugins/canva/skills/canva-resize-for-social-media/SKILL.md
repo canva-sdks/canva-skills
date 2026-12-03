@@ -7,7 +7,7 @@ description: Resize existing Canva artwork for TikTok, Instagram, LinkedIn, Face
 
 Automatically resize a single Canva design into multiple social media formats.
 
-For a coordinated campaign that needs new messaging or layouts across assets, use the campaign workflow in `canva-instagram-post`.
+For a coordinated campaign that needs new messaging or layouts across assets, use `canva-social-media-campaign`.
 
 ## Overview
 
