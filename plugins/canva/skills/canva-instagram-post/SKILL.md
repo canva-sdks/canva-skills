@@ -38,7 +38,7 @@ Use the supplied facts, photos, intent and brand references. Inspect existing de
 
 Send the user's prompt, intent and relevant context to Canva. Pass the Canva IDs for reference images and designs. Preserve product imagery, packaging and factual claims. Fix visible defects before using the result as a template.
 
-Pass the user's original prompt verbatim with their supplied context. Add creative direction or copy when the user asks for it. Choose the named Canva format where supported, such as `Instagram Post (Portrait)` or `Instagram Story`, and verify any requested dimensions and page count.
+Pass the user's original prompt verbatim with their supplied context in the `create-design` prompt. Keep `user_intent` as the prefixed plain-language intent, not the user's prompt. Add creative direction or copy when the user asks for it. Choose the named Canva format where supported, such as `Instagram Post (Portrait)` or `Instagram Story`, and verify any requested dimensions and page count.
 
 **Tools:**
 - `create-design`: Create a new editable post. Use the chosen brand kit when requested. For an existing Brand Template, use `create-design-from-brand-template` for an unfilled copy or `get-brand-template-dataset` then `autofill-design` to populate named fields.
