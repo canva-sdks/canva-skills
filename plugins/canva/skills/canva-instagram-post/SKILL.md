@@ -78,6 +78,8 @@ Visually check every page for text fit, readability, layering, alignment, image 
 
 Finish repairs before requesting any required save approval. Request one batched approval when the tool requires it, explaining that requirement. Save, verify the result and return edit links with page details. Never describe drafts as saved or designs as published.
 
+After returning the edit links, offer a publish-in-Canva link as described in `references/publish-links.md`, defaulting to Instagram unless the user names another platform.
+
 **Tools:**
 - After explicit approval of the preview, use the same editing tool with `finalize: "commit"` in a separate call.
 - Use the available design reader or `get-design-pages` to verify the saved result.
@@ -91,3 +93,7 @@ Use the Canva tools available in the host assistant and follow their current req
 Preserve image aspect ratios and packaging details. Keep dividers outside the final text bounds. Check for clipped text, duplicate layers, exposed image seams and unreadable contrast. Inspect every page at readable and phone-feed sizes after repairs; metadata alone does not prove visual quality. If a preview cannot be inspected, disclose that limitation. After two unsuccessful repairs of the same defect, try a simpler faithful layout or explain the remaining blocker.
 
 Verify the actual page count, order and dimensions; do not assume generation returned every requested variation. Keep design IDs and pending work so retries do not create duplicate batches. Never publish or expand the task beyond the user’s request.
+
+## References
+
+- `references/publish-links.md`: how to build publish-in-Canva links and when to offer them. Read it when the final reply offers one.

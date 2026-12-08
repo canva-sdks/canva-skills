@@ -44,4 +44,8 @@ Use `remove-background` if available and a cut-out is needed.
 ## Final reply
 Short: Canva link, the 3-5 patterns used (with date range and sample size), frames and timestamps when known, and limits (low-res frames, small sample or unavailable research). "Best performing" means high-view videos from a one-month sample, not a CTR guarantee.
 
-End with: "Would you like fresh variations of the thumbnail, create a new video, or repurpose this video for Instagram?" Create extras only if accepted. Never call drafts saved or designs published.
+End with: "Would you like fresh variations of the thumbnail, create a new video, repurpose this video for Instagram, or publish it to YouTube?" Create extras only if accepted. If the user chooses to publish, follow `references/publish-links.md` with the YouTube value; they publish it in Canva. Never call drafts saved or designs published.
+
+## References
+
+- `references/publish-links.md`: how to build publish-in-Canva links and when to offer them. Read it when the final reply offers one.
