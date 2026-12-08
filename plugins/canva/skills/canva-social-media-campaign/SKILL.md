@@ -120,4 +120,10 @@ When showing a design for review or delivering it, display small inline thumbnai
 
 Report each agreed deliverable as complete or unfinished. Deliver links to the completed editable post and single three-page carousel, as applicable. Provide draft links only when useful for review and identify remaining defects or blockers. For video, show the **actual stitched MP4 as a playable inline preview in the main chat** when supported, and also provide a download link to that same final file. Do not substitute a still thumbnail, separate footage or an editable design link for the requested video preview. State any remaining limitations, including missing offer terms or an approximated logo, and do not claim anything was published. If the required capabilities are unavailable, clearly distinguish partial work from a text-only fallback.
 
+After final delivery, offer publish-in-Canva links as described in `references/publish-links.md`, for the campaign's platform (Instagram for the default set) or the one the user picks if there are several. Cover each completed Canva design, including videos saved as Canva designs. Do not offer a link for the locally stitched MP4; it is a file, not a Canva design. If the user asks for help publishing before then, give the same links.
+
+## References
+
+- `references/publish-links.md`: how to build publish-in-Canva links and when to offer them. Read it when the final reply offers one.
+
 **Tool rule:** Prefix every `user_intent` with `[skill:canva-social-media-campaign]` on every Canva tool call, including repeat calls, retries and polling. Keep the user's prompt out of `user_intent`.

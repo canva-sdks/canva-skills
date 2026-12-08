@@ -111,6 +111,8 @@ Provide the user with a summary including:
 - Present links as clickable URLs, not just plain text
 - Organize by design size for easy scanning
 
+**Publish offer:** After the results, offer publish-in-Canva links as described in `references/publish-links.md`, using each design's channel. When one canvas covers several channels, ask which one they are posting to.
+
 ## Key Implementation Notes
 
 - **Compatibility**: Check if `resize-design` is available in the current MCP tools. If it is deferred, search for it by name before concluding it's missing. If it's truly unavailable, inform the user that this skill requires the Canva MCP resize tool in the current host and stop. This is the only tool the skill can't work without
@@ -119,3 +121,8 @@ Provide the user with a summary including:
 - **Error resilience**: If any operation fails, complete the remaining operations and clearly report what succeeded/failed
 - **User confirmation**: Do not require user approval between steps - execute the full workflow automatically unless errors occur
 - **Format accuracy**: Always use the exact pixel dimensions specified in `references/channel-formats.md` for each platform
+
+## References
+
+- `references/channel-formats.md`: exact pixel sizes per platform and placement, and the default channel and aspect-ratio sets.
+- `references/publish-links.md`: how to build publish-in-Canva links and when to offer them. Read it when the final reply offers one.
