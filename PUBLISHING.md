@@ -177,7 +177,7 @@ Users pick up the new version with the commands they already run:
 | Codex, repo marketplace | On merge. Users run `codex plugin marketplace upgrade canva-skills` |
 | ChatGPT and Codex directory | Not automated here. OpenAI's portal takes a zip upload, made by hand, and reviews each one |
 | Cursor Marketplace | Reviewed from this repo. Listings are pinned to a commit, and Cursor re-reviews and re-syncs each update |
-| Antigravity | Through Antigravity's partner intake form. Installed copies update when the version goes up |
+| Antigravity | Through Antigravity's partner intake form. Before you submit, run `agy plugin validate --strict plugins/canva-antigravity` so the package passes their checks; the publish dry run runs it too. Installed copies update when the version goes up |
 
 None of the stores publish a review time, so a store release can lag the merge.
 Merging to `main` is a release for Claude, so review Claude package changes

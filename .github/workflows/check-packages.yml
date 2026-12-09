@@ -152,6 +152,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/publish-dry-run.mjs --client cursor --base "origin/${{ github.base_ref }}" --head HEAD --id "${{ github.run_id }}-${{ github.run_attempt }}"
 
+      # The intake form wants this to pass with zero errors.
+      - name: Antigravity (agy plugin validate --strict)
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          export PATH="$HOME/.local/bin:$PATH"
+          agy --version
+          agy plugin validate --strict plugins/canva-antigravity
+
       - name: Antigravity (git clone + marketplace file)
         if: ${{ !cancelled() }}
         env:
