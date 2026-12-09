@@ -77,7 +77,8 @@ rule or step the other clients could follow. CI checks this with
 
 It needs an `ANTHROPIC_API_KEY` repository secret. Without one, as on pull
 requests from forks, it compares byte for byte instead, like
-`sync-skills.mjs`.
+`sync-skills.mjs`. If the key isn't scoped to a workspace, add an
+`ANTHROPIC_WORKSPACE_ID` repository secret naming the workspace to bill.
 
 ```bash
 npm install --no-save @anthropic-ai/sdk@1.18.0

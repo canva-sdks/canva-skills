@@ -35,6 +35,7 @@ jobs:
         env:
           # Not passed to pull requests from forks; the script then compares byte for byte.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/sdk@1.18.0
           node scripts/compare-skills.mjs

@@ -86,7 +86,9 @@ export function reviews(unrecorded, packages) {
 export async function claudeJudge(prompt, options = {}) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const { betaJSONSchemaOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/json-schema');
-  const client = new Anthropic(options);
+  // A key that isn't scoped to a workspace has to name one.
+  const workspace = process.env.ANTHROPIC_WORKSPACE_ID;
+  const client = new Anthropic({ ...(workspace && { defaultHeaders: { 'anthropic-workspace-id': workspace } }), ...options });
   const response = await client.beta.messages.parse({
     model: MODEL,
     max_tokens: 16000,
