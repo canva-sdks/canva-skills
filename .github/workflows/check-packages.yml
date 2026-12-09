@@ -54,7 +54,7 @@ jobs:
           node-version: 22
 
       - name: Test the scripts
-        run: node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs
+        run: node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs scripts/skill-references.test.mjs
 
       - name: Every way clients install today still works
         run: |

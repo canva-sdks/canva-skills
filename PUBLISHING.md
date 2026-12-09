@@ -198,6 +198,7 @@ request. Make them required checks on `main` so a merge can't skip them:
 node --test scripts/check-packages.test.mjs
 node --test scripts/sync-skills.test.mjs
 node --test scripts/compare-skills.test.mjs
+node --test scripts/skill-references.test.mjs
 node --test scripts/compat.test.mjs     # compares with origin/main; set COMPAT_BASE to change it
 node --test scripts/install.test.mjs
 ```
@@ -205,9 +206,13 @@ node --test scripts/install.test.mjs
 - `check-packages.test.mjs` builds a small repo with this layout for each
   test, breaks one rule, and checks the check catches it.
 - `compare-skills.test.mjs` stands in for Claude, so it needs no key: copies
-  that match need no review, Claude's verdict passes or fails a copy, the
-  prompt holds both copies of each differing file, recorded drift and missing
+  that match need no review, Claude's verdict passes or fails a skill, one
+  request holds every changed skill with each version of a file once, only
+  changed skills are checked, recorded drift and missing
   skills, a failed review, and the fallback without a key.
+- `skill-references.test.mjs` checks that every skill a package's manifest
+  lists, every other skill a skill hands off to, and every file a skill links
+  to is in that client's own package, since an install only has its folder.
 - `sync-skills.test.mjs` covers an edit made for one client, a new file or
   skill only some clients have, recorded and stale drift, and `--write`.
 - `compat.test.mjs` works out what each install route hands a client, on the
