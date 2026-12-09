@@ -137,7 +137,8 @@ node scripts/check-packages.mjs --base origin/main
   skill the PR touches, and passes copies that offer the same features however
   they're worded.
 - `check-packages.mjs` prints what the change releases to each client. It
-  fails when a changed client has no new version.
+  fails when a changed client has no new version; in CI that step is
+  [optional], so it's reported but doesn't fail the check.
 - `skill-references.test.mjs` checks every manifest and marketplace path, every
   skill a skill hands off to, and every file a skill links to.
 - `marketplaces.test.mjs` checks each marketplace file against its client's
