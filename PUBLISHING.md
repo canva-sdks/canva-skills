@@ -273,12 +273,6 @@ node --test test/install.test.ts
   keeps 1.3.0 and every file, and Codex goes up with every skill file the same,
   word for word. It skips itself when either CLI is missing, except in CI.
 
-## Research
-
-`docs/publishing-research.md` collects what each client's docs say about
-publishing, updates, layout and versioning, with a link for every claim, and
-how other repos ship one plugin to several clients.
-
 ## Known gaps
 
 - Every `.mcp.json` says it follows the Agent Plugins 1.0.0 schema, but that
