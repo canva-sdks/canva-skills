@@ -197,7 +197,9 @@ const registered = (manifest, files) =>
 // What the client reads of an install. Files it never reads may come and go under one version.
 const loaded = (files, manifest, client) => {
   const keep = [client.manifest, client.mcp, ...registered(manifest, files), ...manifestPaths(manifest)];
-  return Object.fromEntries(Object.entries(files).filter(([f]) => keep.some(p => f === p || f.startsWith(`${p}/`))));
+  const { version: _, ...rest } = manifest;
+  return Object.fromEntries(Object.entries(files).filter(([f]) => keep.some(p => f === p || f.startsWith(`${p}/`)))
+    .map(([f, oid]) => [f, f === client.manifest ? JSON.stringify(rest) : oid]));
 };
 const differing = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(f => a[f] !== b[f]).slice(0, 5).join(', ');
 
