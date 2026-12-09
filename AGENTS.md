@@ -36,8 +36,9 @@ were asked to change, and don't change the other copies without asking.
 
 5. On yes, make the change in each copy, adapted where the client differs. If
    the copies matched before, `node scripts/sync-skills.mjs --write --from <client>`
-   copies it to every client at once; then `git checkout -- plugins/canva`
-   unless this is a Claude release.
+   copies it to every client at once, Claude's package included. Unless this
+   is a Claude release, undo it there with `git checkout -- plugins/canva` and
+   record Claude's copy as `different` until Claude's next release.
 6. A client the user leaves out, whose copy now gives users different features
    from the others, needs a `skill-drift.json` entry with the reason:
 
@@ -46,7 +47,8 @@ were asked to change, and don't change the other copies without asking.
    ```
 
    `file` is one file, or the skill folder for the whole skill. Wording a copy
-   for its client, without changing what users get, needs no entry.
+   for its client, without changing what users get, needs no entry. A recorded
+   copy is left out of the comparison, and `--write` doesn't overwrite it.
 
 ### A change across many skills
 
@@ -69,6 +71,10 @@ to change before you make them.
   to match another; versions are per client.
 - **A skill's folder name is its name.** `name:` in its `SKILL.md`
   frontmatter must match the folder.
+- **Every difference between copies needs a reason.** A copy may be worded for
+  its client (its tools, commands and UI, or a step it does another way)
+  without a record. A copy that gives users different features needs a
+  `skill-drift.json` entry, or the change is drift.
 - **Drafts go in `plugins/canva/inactive-skills/`.** No client loads them.
 
 ## Other changes
