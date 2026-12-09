@@ -29,7 +29,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install the Anthropic SDK
         run: npm install --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/sdk@1.18.0
@@ -41,7 +41,7 @@ jobs:
           # Not passed to pull requests from forks; the script then compares word for word.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
-        run: node scripts/compare-skills.mjs
+        run: node scripts/compare-skills.ts
 
   script-tests:
     name: Script tests
@@ -53,27 +53,33 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
+
+      - name: Install TypeScript
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Every script type-checks
+        run: npx tsc
 
       - name: Version check
         if: ${{ !cancelled() }}
-        run: node --test scripts/check-packages.test.mjs
+        run: node --test scripts/check-packages.test.ts
 
       - name: Skill copying and drift records
         if: ${{ !cancelled() }}
-        run: node --test scripts/sync-skills.test.mjs
+        run: node --test scripts/sync-skills.test.ts
 
       - name: AI skill comparison
         if: ${{ !cancelled() }}
-        run: node --test scripts/compare-skills.test.mjs
+        run: node --test scripts/compare-skills.test.ts
 
       - name: Skill references and manifest paths
         if: ${{ !cancelled() }}
-        run: node --test scripts/skill-references.test.mjs
+        run: node --test scripts/skill-references.test.ts
 
       - name: Marketplace files
         if: ${{ !cancelled() }}
-        run: node --test scripts/marketplaces.test.mjs
+        run: node --test scripts/marketplaces.test.ts
 
   packages:
     name: "Packages: valid, installable and compatible"
@@ -85,7 +91,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install the Claude Code, Codex and Antigravity CLIs
         run: |
@@ -102,7 +108,7 @@ jobs:
         run: |
           # The first push to a branch has no "before" commit to compare with.
           if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then args=(); else args=(--base "$BASE"); fi
-          if out=$(node scripts/check-packages.mjs "${args[@]}" 2>&1); then echo "$out"; exit 0; fi
+          if out=$(node scripts/check-packages.ts "${args[@]}" 2>&1); then echo "$out"; exit 0; fi
           echo "$out"
           # GitHub shows a continue-on-error step as passed, so name each problem as a warning.
           echo "$out" | sed -n 's/^  - /::warning title=[optional] version check::/p'
@@ -112,7 +118,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$COMPAT_BASE" = "0000000000000000000000000000000000000000" ]; then export COMPAT_BASE=HEAD~1; fi
-          node --test scripts/compat.test.mjs
+          node --test scripts/compat.test.ts
 
       - name: "Claude plugin passes claude plugin validate --strict"
         if: ${{ !cancelled() }}
@@ -135,7 +141,7 @@ jobs:
           REQUIRE_CLIS: '1'
         run: |
           if [ "$COMPAT_BASE" = "0000000000000000000000000000000000000000" ]; then export COMPAT_BASE=HEAD~1; fi
-          node --test scripts/install.test.mjs
+          node --test scripts/install.test.ts
 
   publish-dry-run:
     name: Publish dry run
@@ -160,30 +166,30 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install the Claude Code and Codex CLIs
         run: npm install -g @anthropic-ai/claude-code@stable @openai/codex
 
       - name: Claude Code users update with the real CLI
         if: ${{ !cancelled() }}
-        run: node scripts/publish-dry-run.mjs --client claude --base "$BASE" --head HEAD --id "$ID"
+        run: node scripts/publish-dry-run.ts --client claude --base "$BASE" --head HEAD --id "$ID"
 
       - name: Codex users update with the real CLI
         if: ${{ !cancelled() }}
-        run: node scripts/publish-dry-run.mjs --client codex --base "$BASE" --head HEAD --id "$ID"
+        run: node scripts/publish-dry-run.ts --client codex --base "$BASE" --head HEAD --id "$ID"
 
       - name: ChatGPT and Codex directory upload zip meets OpenAI's rules
         if: ${{ !cancelled() }}
-        run: node scripts/publish-dry-run.mjs --client chatgpt --base "$BASE" --head HEAD --id "$ID"
+        run: node scripts/publish-dry-run.ts --client chatgpt --base "$BASE" --head HEAD --id "$ID"
 
       - name: Cursor Marketplace delivers the Cursor package
         if: ${{ !cancelled() }}
-        run: node scripts/publish-dry-run.mjs --client cursor --base "$BASE" --head HEAD --id "$ID"
+        run: node scripts/publish-dry-run.ts --client cursor --base "$BASE" --head HEAD --id "$ID"
 
       - name: Antigravity marketplace delivers the Antigravity package
         if: ${{ !cancelled() }}
-        run: node scripts/publish-dry-run.mjs --client antigravity --base "$BASE" --head HEAD --id "$ID"
+        run: node scripts/publish-dry-run.ts --client antigravity --base "$BASE" --head HEAD --id "$ID"
 
       - name: Each platform's upload zip is built
         if: ${{ !cancelled() }}

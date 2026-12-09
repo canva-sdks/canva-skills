@@ -1,7 +1,7 @@
-// Tests for check-packages.mjs. Each test builds a small repo with the same
+// Tests for check-packages.ts. Each test builds a small repo with the same
 // layout as this one, commits it as the base, changes it, and runs the check.
 //
-//   node --test scripts/check-packages.test.mjs
+//   node --test scripts/check-packages.test.ts
 
 import { spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -9,13 +9,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeRepo as makeFixture, mcp, skill } from './test-repo.mjs';
+import { makeRepo as makeFixture, mcp, skill } from './test-repo.ts';
+import type { Repo } from './test-repo.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, 'check-packages.mjs');
+const script = join(here, 'check-packages.ts');
 const makeRepo = () => makeFixture(script);
 
-const bump = (repo, path, version) => repo.json(path, m => (m.version = version));
+const bump = (repo: Repo, path: string, version: string) => repo.json(path, m => (m.version = version));
 const CODEX = 'plugins/canva-codex/.codex-plugin/plugin.json';
 
 test('a clean repo passes, alone and against its own base', () => {
@@ -23,8 +24,8 @@ test('a clean repo passes, alone and against its own base', () => {
   assert.equal(repo.check().code, 0);
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 0, r.out);
-  for (const id of ['claude', 'codex', 'cursor', 'antigravity']) assert.match(r.row(id), /unchanged/);
-  assert.match(r.row('antigravity'), /\b1\b\s+unchanged/, 'antigravity ships only the skill it lists');
+  for (const id of ['claude', 'codex', 'cursor', 'antigravity']) assert.match(r.row(id)!, /unchanged/);
+  assert.match(r.row('antigravity')!, /\b1\b\s+unchanged/, 'antigravity ships only the skill it lists');
 });
 
 test('this repository passes', () => {
@@ -38,8 +39,8 @@ test('editing one client without a bump fails for that client only', () => {
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 1);
   assert.match(r.out, /codex: plugins\/canva-codex changed but its version is still 1\.1\.0/);
-  assert.match(r.row('codex'), /changed, version NOT bumped/);
-  for (const id of ['claude', 'cursor', 'antigravity']) assert.match(r.row(id), /unchanged/);
+  assert.match(r.row('codex')!, /changed, version NOT bumped/);
+  for (const id of ['claude', 'cursor', 'antigravity']) assert.match(r.row(id)!, /unchanged/);
   assert.doesNotMatch(r.out, /(claude|cursor|antigravity):/);
 });
 
@@ -49,8 +50,8 @@ test('editing one client and bumping it releases that client only', () => {
   bump(repo, CODEX, '1.2.0');
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.row('codex'), /release 1\.1\.0 -> 1\.2\.0$/);
-  for (const id of ['claude', 'cursor', 'antigravity']) assert.match(r.row(id), /unchanged/);
+  assert.match(r.row('codex')!, /release 1\.1\.0 -> 1\.2\.0$/);
+  for (const id of ['claude', 'cursor', 'antigravity']) assert.match(r.row(id)!, /unchanged/);
 });
 
 test('a change to any shipped file needs a bump, not just skills', () => {
@@ -77,8 +78,8 @@ test('a file the manifest points to counts; one the client never loads does not'
   repo.write('plugins/canva-codex/README.md', 'Other notes.\n');
   repo.git('rm', '-rq', 'plugins/canva-codex/inactive-skills');
   const r = repo.check('--base', 'HEAD');
-  assert.match(r.row('antigravity'), /changed, version NOT bumped/);
-  assert.match(r.row('codex'), /unchanged/, r.out);
+  assert.match(r.row('antigravity')!, /changed, version NOT bumped/);
+  assert.match(r.row('codex')!, /unchanged/, r.out);
 });
 
 test('a manifest edit other than the version needs a bump', () => {
@@ -95,7 +96,7 @@ test('a skill folder added to a client that ships every folder needs a bump', ()
   bump(repo, CODEX, '1.2.0');
   const ok = repo.check('--base', 'HEAD');
   assert.equal(ok.code, 0, ok.out);
-  assert.match(ok.row('codex'), /\b3\s+release/);
+  assert.match(ok.row('codex')!, /\b3\s+release/);
 });
 
 test('a bump with no other change passes and says so', () => {
@@ -103,7 +104,7 @@ test('a bump with no other change passes and says so', () => {
   bump(repo, CODEX, '1.1.1');
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.row('codex'), /release 1\.1\.0 -> 1\.1\.1 \(nothing else changed\)/);
+  assert.match(r.row('codex')!, /release 1\.1\.0 -> 1\.1\.1 \(nothing else changed\)/);
 });
 
 test('a version may not go down', () => {
@@ -121,7 +122,7 @@ test('versions compare as numbers, not text', () => {
   bump(repo, CODEX, '1.10.0');
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.row('codex'), /release 1\.9\.0 -> 1\.10\.0/);
+  assert.match(r.row('codex')!, /release 1\.9\.0 -> 1\.10\.0/);
 });
 
 test('versions must look like 1.2.3', () => {
@@ -149,13 +150,13 @@ test('moving a package without changing it is not a change', () => {
   repo.json('.agents/plugins/marketplace.json', m => (m.plugins[0].source.path = './plugins/codex'));
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.row('codex'), /plugins\/codex\s+1\.1\.0\s+2\s+unchanged/);
+  assert.match(r.row('codex')!, /plugins\/codex\s+1\.1\.0\s+2\s+unchanged/);
 });
 
 test('a symlink in a package reads the same from disk and from git', () => {
   const repo = makeRepo();
   const r = repo.check('--base', 'HEAD');
-  assert.match(r.row('cursor'), /unchanged/, r.out);
+  assert.match(r.row('cursor')!, /unchanged/, r.out);
 });
 
 test('a listed skill must exist and be named after its folder', () => {
@@ -214,7 +215,7 @@ test('a client the base does not have is new', () => {
   repo.git('checkout', '-q', 'HEAD~1', '--', '.antigravity-plugin');
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.row('antigravity'), /new \(1\.2\.0\)/);
+  assert.match(r.row('antigravity')!, /new \(1\.2\.0\)/);
 });
 
 test('problems in the base do not fail the branch that fixes them', () => {
@@ -224,7 +225,7 @@ test('problems in the base do not fail the branch that fixes them', () => {
   repo.write(CODEX, { name: 'canva', version: '1.1.0', skills: './skills/' });
   const r = repo.check('--base', 'HEAD');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.row('codex'), /new \(1\.1\.0\)/);
+  assert.match(r.row('codex')!, /new \(1\.1\.0\)/);
 });
 
 test('--base without a ref is a usage error', () => {

@@ -1,25 +1,27 @@
-// Tests for compare-skills.mjs with a stand-in for Claude, so they need no key.
+// Tests for compare-skills.ts with a stand-in for Claude, so they need no key.
 //
-//   node --test scripts/compare-skills.test.mjs
+//   node --test scripts/compare-skills.test.ts
 
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { workingTree } from './packages.mjs';
-import { annotations, compare, MAX_REVIEWS, summarize } from './compare-skills.mjs';
-import { makeRepo as makeFixture, skill } from './test-repo.mjs';
+import { workingTree } from './packages.ts';
+import { annotations, compare, MAX_REVIEWS, summarize } from './compare-skills.ts';
+import type { Difference, Judge } from './compare-skills.ts';
+import { makeRepo as makeFixture, skill } from './test-repo.ts';
+import type { Repo } from './test-repo.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const makeRepo = () => {
-  const repo = makeFixture(join(here, 'compare-skills.mjs'));
+  const repo = makeFixture(join(here, 'compare-skills.ts'));
   repo.write('skill-drift.json', { missing: [{ client: 'antigravity', skill: 'canva-b', reason: 'Not for Antigravity.' }], different: [] });
   return repo;
 };
 
 // Run compare() against a fixture repo's working tree.
-async function compareIn(repo, judge) {
+async function compareIn(repo: Repo, judge: Judge) {
   const cwd = process.cwd();
   process.chdir(repo.dir);
   try {
@@ -30,8 +32,8 @@ async function compareIn(repo, judge) {
 }
 
 // A stand-in for Claude: the same verdict for every skill in the request.
-const skillsIn = prompt => [...prompt.matchAll(/<skill name="([^"]+)"/g)].map(m => m[1]);
-const verdict = (v, summary = 'Summary.', differences = []) => async prompt => ({
+const skillsIn = (prompt: string): string[] => [...prompt.matchAll(/<skill name="([^"]+)"/g)].map(m => m[1]);
+const verdict = (v: 'same_substance' | 'drift', summary = 'Summary.', differences: Difference[] = []): Judge => async prompt => ({
   skills: skillsIn(prompt).map(skill => ({ skill, verdict: v, summary, differences })),
   usage: { input_tokens: 1200, output_tokens: 80 },
 });
@@ -57,7 +59,7 @@ test('drift Claude finds fails, naming the client out of line, not a base client
   repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Do the thing. Never ask before saving.'));
   const { errors } = await compareIn(repo, verdict('drift', 'Cursor drops the approval step.', [{ file: 'skills/canva-a/SKILL.md', clients: ['cursor'], kind: 'drift', what: 'No approval.' }]));
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /^canva-a has drifted in Cursor: Cursor drops the approval step\. Copy the right version with sync-skills\.mjs --write --from <client>/);
+  assert.match(errors[0], /^canva-a has drifted in Cursor: Cursor drops the approval step\. Copy the right version with sync-skills\.ts --write --from <client>/);
 });
 
 test('every changed skill goes to Claude in one request, each version of a file once', async () => {
@@ -65,7 +67,7 @@ test('every changed skill goes to Claude in one request, each version of a file 
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex wording.'));
   repo.write('plugins/canva-codex/skills/canva-a/references/extra.md', 'Codex only.\n');
   repo.write('plugins/canva-cursor/skills/canva-b/SKILL.md', skill('canva-b', 'Cursor wording.'));
-  const prompts = [];
+  const prompts: string[] = [];
   const { usage } = await compareIn(repo, async p => (prompts.push(p), verdict('same_substance')(p)));
   assert.equal(prompts.length, 1);
   assert.deepEqual(skillsIn(prompts[0]), ['canva-a', 'canva-b']);
@@ -80,7 +82,7 @@ test('only skills changed since the base are checked', async () => {
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Old drift.'));
   repo.commit('drift already on main');
   repo.write('plugins/canva-cursor/skills/canva-b/SKILL.md', skill('canva-b', 'Changed here.'));
-  const prompts = [];
+  const prompts: string[] = [];
   const cwd = process.cwd();
   process.chdir(repo.dir);
   try {
@@ -144,7 +146,7 @@ test('without a key it falls back to the exact check', () => {
   delete env.GITHUB_ACTIONS;
   delete env.GITHUB_STEP_SUMMARY;
   delete env.BASE;
-  const r = spawnSync(process.execPath, [join(here, 'compare-skills.mjs')], { cwd: repo.dir, encoding: 'utf8', env });
+  const r = spawnSync(process.execPath, [join(here, 'compare-skills.ts')], { cwd: repo.dir, encoding: 'utf8', env });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /No ANTHROPIC_API_KEY, so comparing skills word for word/);
   assert.match(r.stderr, /canva-a has drifted in Codex: skills\/canva-a\/SKILL\.md has 2 versions: Claude, Cursor and Antigravity; Codex\./);
@@ -158,7 +160,7 @@ test('the summary leads with the result, says how to fix drift, shows tokens, an
   assert.match(md.split('\n')[0], /^## ❌ Skill drift$/);
   assert.match(md, /\*\*1 skill drifted\*\*\./);
   assert.match(md, /\| ❌ \| `canva-a` \| Cursor \| \*\*Drifted\.\*\* Cursor drops the approval step\. \|/);
-  assert.match(md, /sync-skills\.mjs --write --from <client>/);
+  assert.match(md, /sync-skills\.ts --write --from <client>/);
   assert.match(md, /1 skill reviewed in one request: 1,200 input tokens, 80 output tokens\./);
   assert.doesNotMatch(md, /claude-|opus|sonnet/i);
   assert.match(summarize({ ...outcome, errors: [], results: [], usage: undefined }), /^## ✅ Skill drift\n\nEvery skill says the same thing for every client\./);
@@ -168,5 +170,5 @@ test('annotations point at the drifted client\'s file and escape what GitHub wou
   const repo = makeRepo();
   repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Never ask.'));
   const [line] = annotations(await compareIn(repo, verdict('drift', 'S.', [{ file: 'skills/canva-a/SKILL.md', clients: ['cursor'], kind: 'drift', what: '100% gone,\nreally' }])));
-  assert.equal(line, '::error file=plugins/canva-cursor/skills/canva-a/SKILL.md,line=6,title=canva-a has drifted in Cursor::100%25 gone,%0Areally Copy the right version with sync-skills.mjs --write --from <client>, or record why in skill-drift.json.');
+  assert.equal(line, '::error file=plugins/canva-cursor/skills/canva-a/SKILL.md,line=6,title=canva-a has drifted in Cursor::100%25 gone,%0Areally Copy the right version with sync-skills.ts --write --from <client>, or record why in skill-drift.json.');
 });

@@ -357,14 +357,14 @@ canva-skills/
 ├── LICENSE
 ├── README.md
 ├── PUBLISHING.md                         # Releasing to each client, and why
-├── scripts/check-packages.mjs            # Package and version check, run in CI
-├── scripts/compare-skills.mjs            # Claude reviews skill copies that differ, run in CI
-├── scripts/sync-skills.mjs               # Copies a skill change to every host
+├── scripts/check-packages.ts            # Package and version check, run in CI
+├── scripts/compare-skills.ts            # Claude reviews skill copies that differ, run in CI
+├── scripts/sync-skills.ts               # Copies a skill change to every host
 ├── skill-drift.json                      # Where a host's skills are meant to differ, and why
-├── scripts/publish-dry-run.mjs           # Rehearses a merge on GitHub for every client
-├── scripts/packages.mjs                  # What each client ships, shared with the tests
-├── scripts/*.test.mjs                    # Check tests, install-route compat tests, and real-CLI install tests
-├── scripts/git-http-server.mjs           # Serves a repo over HTTP git for the install tests
+├── scripts/publish-dry-run.ts           # Rehearses a merge on GitHub for every client
+├── scripts/packages.ts                  # What each client ships, shared with the tests
+├── scripts/*.test.ts                    # Check tests, install-route compat tests, and real-CLI install tests
+├── scripts/git-http-server.ts           # Serves a repo over HTTP git for the install tests
 ├── .github/workflows/check-packages.yml
 ├── .agents/plugins/                      # Codex marketplace entrypoint
 │   ├── README.md
@@ -413,8 +413,8 @@ To add a new skill:
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
 4. Register it in the manifests that list skills: `plugins/canva/.claude-plugin/plugin.json` and `plugins/canva-antigravity/plugin.json`. Codex and Cursor pick up everything in their `skills/` folder
-5. Make the change in one client's package, then run `node scripts/sync-skills.mjs --write --from <client>` to copy it to every host. Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
-6. Bump the `version` in the manifest of every host whose package changed, then run `node scripts/check-packages.mjs --base origin/main`
+5. Make the change in one client's package, then run `node scripts/sync-skills.ts --write --from <client>` to copy it to every host. Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
+6. Bump the `version` in the manifest of every host whose package changed, then run `node scripts/check-packages.ts --base origin/main`
 7. Update this README with the new skill
 
 ## License

@@ -35,7 +35,7 @@ were asked to change, and don't change the other copies without asking.
    > Claude release.
 
 5. On yes, make the change in each copy, adapted where the client differs. If
-   the copies matched before, `node scripts/sync-skills.mjs --write --from <client>`
+   the copies matched before, `node scripts/sync-skills.ts --write --from <client>`
    copies it to every client at once, Claude's package included. Unless this
    is a Claude release, undo it there with `git checkout -- plugins/canva` and
    record Claude's copy as `different` until Claude's next release.
@@ -88,7 +88,7 @@ to change before you make them.
 ### Bring a copy back in line
 
 Copy another client's version over it, for example
-`node scripts/sync-skills.mjs --write --from cursor`, or edit it by hand. Delete
+`node scripts/sync-skills.ts --write --from cursor`, or edit it by hand. Delete
 its `different` entry: the checks fail while an entry names a copy that
 matches again. Bump that client.
 
@@ -127,21 +127,21 @@ that mentions it. Bump every client that ships it.
 ## Before you finish
 
 ```bash
-node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs scripts/skill-references.test.mjs scripts/marketplaces.test.mjs
-node scripts/sync-skills.mjs
-node scripts/check-packages.mjs --base origin/main
+npx tsc && node --test scripts/check-packages.test.ts scripts/sync-skills.test.ts scripts/compare-skills.test.ts scripts/skill-references.test.ts scripts/marketplaces.test.ts
+node scripts/sync-skills.ts
+node scripts/check-packages.ts --base origin/main
 ```
 
-- `sync-skills.mjs` passes when every copy matches or is recorded. CI also
-  runs `compare-skills.mjs`, which reviews the copies that differ, for every
+- `sync-skills.ts` passes when every copy matches or is recorded. CI also
+  runs `compare-skills.ts`, which reviews the copies that differ, for every
   skill the PR touches, and passes copies that offer the same features however
   they're worded.
-- `check-packages.mjs` prints what the change releases to each client. It
+- `check-packages.ts` prints what the change releases to each client. It
   fails when a changed client has no new version; in CI that step is
   [optional], so it's reported but doesn't fail the check.
-- `skill-references.test.mjs` checks every manifest and marketplace path, every
+- `skill-references.test.ts` checks every manifest and marketplace path, every
   skill a skill hands off to, and every file a skill links to.
-- `marketplaces.test.mjs` checks each marketplace file against its client's
+- `marketplaces.test.ts` checks each marketplace file against its client's
   rules, and that all four agree with each other and with their manifests.
 
 | The check says | Do this |

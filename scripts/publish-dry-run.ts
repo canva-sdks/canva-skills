@@ -11,7 +11,7 @@
 // as a hand upload would, and checks the zip against OpenAI's rules; the zip is
 // deleted with everything else.
 //
-//   node scripts/publish-dry-run.mjs --repo owner/name [--client claude,codex,chatgpt,cursor,antigravity]
+//   node scripts/publish-dry-run.ts --repo owner/name [--client claude,codex,chatgpt,cursor,antigravity]
 //                                    [--base origin/main] [--head HEAD] [--id name]
 //
 // Needs push access to the repo, and the claude or codex CLI for those clients.
@@ -21,20 +21,44 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareVersions, manifestPaths } from './packages.mjs';
+import { compareVersions, manifestPaths } from './packages.ts';
+import type { Json } from './packages.ts';
+
+type Files = Record<string, string | null>;
+type Located = () => { dir: string; version?: string };
+interface Target {
+  name: string;
+  how?: string;
+  marketplace: string;
+  manifest: string;
+  mcp: string;
+  install?: () => void;
+  update?: () => void;
+  locate: Located;
+  rules?: (got: Installed) => string[];
+}
+interface Installed {
+  dir: string;
+  read: (f: string) => string;
+  files: Files;
+  manifest: Json;
+  version: string;
+  mcp: Json;
+  skills: string[];
+}
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
+const option = <T extends string | undefined>(name: string, fallback: T): string | T => {
   const i = args.indexOf(name);
   return i === -1 ? fallback : args[i + 1];
 };
 const repo = option('--repo', process.env.GITHUB_REPOSITORY);
 if (!repo) {
-  console.error('Usage: publish-dry-run.mjs --repo owner/name [--base origin/main] [--head HEAD] [--id name] [--remote origin]');
+  console.error('Usage: publish-dry-run.ts --repo owner/name [--base origin/main] [--head HEAD] [--id name] [--remote origin]');
   process.exit(2);
 }
 const remote = option('--remote', 'origin');
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const base = git('rev-parse', `${option('--base', 'origin/main')}^{commit}`);
 const head = git('rev-parse', `${option('--head', 'HEAD')}^{commit}`);
 const only = option('--client', '').split(',').filter(Boolean);
@@ -42,37 +66,37 @@ const branch = `publish-dry-run/${option('--id', String(Date.now()))}${only.leng
 
 const home = mkdtempSync(join(tmpdir(), 'publish-dry-run-'));
 const env = { ...process.env, CLAUDE_CONFIG_DIR: join(home, 'claude'), CODEX_HOME: join(home, 'codex'), GIT_TERMINAL_PROMPT: '0' };
-mkdirSync(env.CLAUDE_CONFIG_DIR);
-mkdirSync(env.CODEX_HOME);
+mkdirSync(env.CLAUDE_CONFIG_DIR!);
+mkdirSync(env.CODEX_HOME!);
 if (process.env.GH_TOKEN) {
   const to = `https://x-access-token:${process.env.GH_TOKEN}@github.com/`;
   const from = ['https://github.com/', 'git@github.com:', 'ssh://git@github.com/'];
   Object.assign(env, { GIT_CONFIG_COUNT: String(from.length) });
   from.forEach((f, i) => Object.assign(env, { [`GIT_CONFIG_KEY_${i}`]: `url.${to}.insteadOf`, [`GIT_CONFIG_VALUE_${i}`]: f }));
 }
-const run = (...a) => {
+const run = (...a: string[]) => {
   const r = spawnSync(a[0], a.slice(1), { env, encoding: 'utf8', cwd: home });
   if (r.status !== 0) throw new Error(`${a.join(' ')} failed:\n${r.stdout}${r.stderr}`);
 };
 
 // The newest version in a CLI's plugin cache is the package it installed, and the version it reports.
-const fromCache = cache => () => {
-  const version = readdirSync(cache).sort(compareVersions).at(-1);
+const fromCache = (cache: string): Located => () => {
+  const version = readdirSync(cache).sort(compareVersions).at(-1)!;
   return { dir: join(cache, version), version };
 };
 
 // Clone the branch from GitHub and follow `marketplace` to the package.
 let clones = 0;
-const fromMarketplace = marketplace => () => {
+const fromMarketplace = (marketplace: string): Located => () => {
   const dir = join(home, `clone-${++clones}`);
   run('git', 'clone', '-q', '--depth', '1', '--branch', branch, `https://github.com/${repo}.git`, dir);
-  const entry = JSON.parse(readFileSync(join(dir, marketplace), 'utf8')).plugins.find(p => p.name === 'canva');
+  const entry = JSON.parse(readFileSync(join(dir, marketplace), 'utf8')).plugins.find((p: Json) => p.name === 'canva');
   if (!entry) throw new Error(`${marketplace} on ${branch} has no "canva" plugin`);
   return { dir: join(dir, typeof entry.source === 'string' ? entry.source : entry.source.path) };
 };
 
 // Zip the package as a hand upload to OpenAI's portal would, then unpack it as the portal would.
-const asUploadZip = locate => () => {
+const asUploadZip = (locate: Located): Located => () => {
   const { dir } = locate();
   const zip = join(home, `upload-${clones}.zip`);
   const out = join(home, `unzipped-${clones}`);
@@ -81,7 +105,7 @@ const asUploadZip = locate => () => {
   return { dir: out };
 };
 
-const CLIENTS = {
+const CLIENTS: Record<string, Target> = {
   claude: {
     name: 'Claude Code',
     marketplace: '.claude-plugin/marketplace.json',
@@ -118,7 +142,7 @@ const CLIENTS = {
     locate: asUploadZip(fromMarketplace('.agents/plugins/marketplace.json')),
     // From developers.openai.com/plugins/deploy/submission and the research doc.
     rules: got => {
-      const problems = [];
+      const problems: string[] = [];
       const links = Object.keys(got.files).filter(f => got.files[f] === null);
       if (links.length) problems.push(`its upload zip has symlinks, which OpenAI doesn't document support for: ${links.join(', ')}`);
       if (Object.keys(got.files).some(f => /^hooks(\/|\.json$)/.test(f))) problems.push('its upload zip has lifecycle hooks, which OpenAI requires removed');
@@ -146,7 +170,7 @@ const CLIENTS = {
   },
 };
 
-function listFiles(dir, rel = '') {
+function listFiles(dir: string, rel = ''): string[] {
   return readdirSync(join(dir, rel), { withFileTypes: true }).flatMap(e => {
     const child = rel ? `${rel}/${e.name}` : e.name;
     return e.isDirectory() ? listFiles(dir, child) : [child];
@@ -154,9 +178,9 @@ function listFiles(dir, rel = '') {
 }
 
 // What a client has: its package's manifest, MCP config, and a git blob id per file.
-function installed(client) {
+function installed(client: Target): Installed {
   const { dir, version } = client.locate();
-  const read = f => readFileSync(join(dir, f), 'utf8');
+  const read = (f: string) => readFileSync(join(dir, f), 'utf8');
   // A symlink stays one entry, as git stores it; its target isn't compared.
   const files = Object.fromEntries(
     listFiles(dir)
@@ -170,42 +194,42 @@ function installed(client) {
 }
 
 // What a client should have once main is at `sha`: the package its marketplace names there.
-function published(client, sha) {
+function published(client: Target, sha: string) {
   const market = JSON.parse(git('show', `${sha}:${client.marketplace}`));
-  const entry = market.plugins.find(p => p.name === 'canva');
+  const entry = market.plugins.find((p: Json) => p.name === 'canva');
   const dir = (typeof entry.source === 'string' ? entry.source : entry.source.path).replace(/^\.\//, '').replace(/\/$/, '');
   const version = JSON.parse(git('show', `${sha}:${dir}/${client.manifest}`)).version;
-  const files = {};
+  const files: Files = {};
   for (const line of git('ls-tree', '-r', '--full-tree', `${sha}:${dir}`).split('\n')) {
     const [meta, path] = line.split('\t');
-    const [mode, , oid] = meta.split(' ');
-    files[path] = mode === '120000' ? null : oid;
+    const [mode, , oid] = meta!.split(' ');
+    files[path!] = mode === '120000' ? null : oid!;
   }
   return { dir, version, files };
 }
 
 // Each client spells the server differently (url, serverUrl), so compare names and URLs.
-const servers = config =>
+const servers = (config: Json) =>
   JSON.stringify(Object.fromEntries(Object.entries(config.mcpServers ?? {}).map(([n, s]) => [n, JSON.stringify(s).match(/https?:\/\/[^"]+/g) ?? []])));
 
 // The skill folders a client loads: the manifest's list, or every folder under skills/.
-const registered = (manifest, files) =>
+const registered = (manifest: Json, files: Files): string[] =>
   Array.isArray(manifest.skills)
-    ? manifest.skills.map(s => s.replace(/^\.\//, '').replace(/\/$/, ''))
+    ? manifest.skills.map((s: string) => s.replace(/^\.\//, '').replace(/\/$/, ''))
     : [...new Set(Object.keys(files).filter(f => f.startsWith('skills/')).map(f => `skills/${f.split('/')[1]}`))];
 
 // What the client reads of an install. Files it never reads may come and go under one version.
-const loaded = (files, manifest, client) => {
+const loaded = (files: Files, manifest: Json, client: Target): Files => {
   const keep = [client.manifest, client.mcp, ...registered(manifest, files), ...manifestPaths(manifest)];
   const { version: _, ...rest } = manifest;
   return Object.fromEntries(Object.entries(files).filter(([f]) => keep.some(p => f === p || f.startsWith(`${p}/`)))
     .map(([f, oid]) => [f, f === client.manifest ? JSON.stringify(rest) : oid]));
 };
-const differing = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(f => a[f] !== b[f]).slice(0, 5).join(', ');
+const differing = (a: Files, b: Files) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(f => a[f] !== b[f]).slice(0, 5).join(', ');
 
 // What a client would refuse or break on, read from what it installed.
-function invalid(got) {
-  const problems = [];
+function invalid(got: Installed) {
+  const problems: string[] = [];
   if (got.manifest.name !== 'canva') problems.push(`its manifest is named ${JSON.stringify(got.manifest.name)}, not "canva"`);
   if (!/^\d+\.\d+\.\d+$/.test(got.manifest.version ?? '')) problems.push(`its manifest has no version like 1.2.3 (${JSON.stringify(got.manifest.version)})`);
   if (!got.skills.length) problems.push('ships no skills');
@@ -219,7 +243,7 @@ function invalid(got) {
   return problems;
 }
 
-const sameContent = (got, want) => {
+const sameContent = (got: Files, want: Files) => {
   const a = Object.keys(got).sort();
   const b = Object.keys(want).sort();
   return a.length === b.length && a.every((f, i) => f === b[i] && (want[f] === null || got[f] === null || got[f] === want[f]));
@@ -231,12 +255,12 @@ if (unknown.length) {
   process.exit(2);
 }
 const chosen = Object.entries(CLIENTS).filter(([id]) => !only.length || only.includes(id));
-const rows = [];
-const errors = [];
+const rows: string[][] = [];
+const errors: string[] = [];
 console.log(`Dry run: main moves ${base.slice(0, 7)} -> ${head.slice(0, 7)} on ${repo}, via branch ${branch}\n`);
 git('push', '-q', remote, `${base}:refs/heads/${branch}`);
 try {
-  const before = {};
+  const before: Record<string, Installed> = {};
   for (const [id, client] of chosen) {
     client.install?.();
     before[id] = installed(client);

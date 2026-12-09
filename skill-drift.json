@@ -1,5 +1,5 @@
 {
-  "$comment": "Where a client's skills are meant to differ from the other clients'. scripts/sync-skills.mjs fails on any difference not listed here, and on any entry that no longer matches one. `different` takes a file, or a whole skill folder, under skills/.",
+  "$comment": "Where a client's skills are meant to differ from the other clients'. scripts/sync-skills.ts fails on any difference not listed here, and on any entry that no longer matches one. `different` takes a file, or a whole skill folder, under skills/.",
   "missing": [],
   "different": [
     {

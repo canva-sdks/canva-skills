@@ -1,14 +1,15 @@
 // Every client's marketplace file follows that client's documented rules, points
 // at its own package, and agrees with the other clients' files and its manifest.
 //
-//   node --test scripts/marketplaces.test.mjs
+//   node --test scripts/marketplaces.test.ts
 
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLIENTS, PLUGIN_NAME, loadClient, readJson, workingTree } from './packages.mjs';
-import { makeRepo, skill } from './test-repo.mjs';
+import { CLIENTS, PLUGIN_NAME, loadClient, readJson, workingTree } from './packages.ts';
+import { makeRepo, skill } from './test-repo.ts';
+import type { Tree, Json } from './packages.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const KEBAB = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
@@ -17,18 +18,18 @@ const INSTALLATION = ['AVAILABLE', 'INSTALLED_BY_DEFAULT', 'NOT_AVAILABLE'];
 // docs.grok.com/build/agents-window/reference/plugins (Cursor)
 const MAX_BYTES = 10 * 1024 * 1024;
 
-export function marketplaceProblems(tree) {
-  const problems = [];
-  const names = new Map();
+export function marketplaceProblems(tree: Tree): string[] {
+  const problems: string[] = [];
+  const names = new Map<string, string>();
   for (const client of CLIENTS) {
     const file = client.marketplace;
-    const say = m => problems.push(`${file}: ${m}`);
+    const say = (m: string) => problems.push(`${file}: ${m}`);
     const market = readJson(tree, file, say);
     if (!market) {
       if (tree.read(file) === undefined) say('is missing');
       continue;
     }
-    if (tree.read(file).length > MAX_BYTES) say('is over 10 MB');
+    if (tree.read(file)!.length > MAX_BYTES) say('is over 10 MB');
     if (!KEBAB.test(market.name ?? '')) say(`"name" must be kebab-case, not ${JSON.stringify(market.name)}`);
     names.set(client.name, market.name);
 
@@ -83,7 +84,7 @@ export function marketplaceProblems(tree) {
   return problems;
 }
 
-function inRepo(dir, fn) {
+function inRepo<T>(dir: string, fn: () => T): T {
   const cwd = process.cwd();
   process.chdir(dir);
   try {
@@ -93,11 +94,11 @@ function inRepo(dir, fn) {
   }
 }
 
-const check = dir => inRepo(dir, () => marketplaceProblems(workingTree()));
+const check = (dir: string) => inRepo(dir, () => marketplaceProblems(workingTree()));
 
 // The fixture repo, with marketplace files shaped like the real ones.
 function validRepo() {
-  const repo = makeRepo(join(here, 'sync-skills.mjs'));
+  const repo = makeRepo(join(here, 'sync-skills.ts'));
   const description = 'Canva skills.';
   for (const c of CLIENTS) {
     repo.json(c.marketplace, m => {
@@ -121,7 +122,7 @@ test("every client's marketplace file in this repository passes", () => {
 });
 
 test('each marketplace rule fails when it is broken', () => {
-  const cases = [
+  const cases: [string, (m: Json) => unknown, RegExp][] = [
     ['.cursor-plugin/marketplace.json', m => (m.name = 'Canva Skills'), /"name" must be kebab-case/],
     ['.antigravity-plugin/marketplace.json', m => (m.name = 'canva-other'), /marketplace names differ/],
     ['.claude-plugin/marketplace.json', m => delete m.owner, /\.claude-plugin\/marketplace\.json: needs "owner\.name"/],
