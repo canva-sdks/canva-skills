@@ -127,7 +127,7 @@ that mentions it. Bump every client that ships it.
 ## Before you finish
 
 ```bash
-node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs scripts/skill-references.test.mjs
+node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs scripts/skill-references.test.mjs scripts/marketplaces.test.mjs
 node scripts/sync-skills.mjs
 node scripts/check-packages.mjs --base origin/main
 ```
@@ -140,6 +140,8 @@ node scripts/check-packages.mjs --base origin/main
   fails when a changed client has no new version.
 - `skill-references.test.mjs` checks every manifest and marketplace path, every
   skill a skill hands off to, and every file a skill links to.
+- `marketplaces.test.mjs` checks each marketplace file against its client's
+  rules, and that all four agree with each other and with their manifests.
 
 | The check says | Do this |
 | --- | --- |

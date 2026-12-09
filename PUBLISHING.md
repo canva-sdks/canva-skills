@@ -82,7 +82,7 @@ before saving) that the other clients could offer too. CI checks this with
   the clients that share it. A skill passes when Claude finds every copy
   offers the same features, however differently it's worded; drift names the
   feature and the clients out of line.
-- The **Skill drift** check shows a table of each reviewed skill, how to fix
+- The **Skills** check shows a table of each reviewed skill, how to fix
   drift, what differs file by file, and the tokens the review used. Each
   finding is also annotated on that client's file in the PR's diff.
 - A difference recorded in `skill-drift.json` passes without a review.
@@ -184,15 +184,47 @@ with that in mind.
 
 ## Checks every PR must pass
 
-These jobs in `.github/workflows/check-packages.yml` run on every pull
-request. Make them required checks on `main` so a merge can't skip them:
+Each check in `.github/workflows/check-packages.yml` is its own job, so a PR
+shows one GitHub check per thing checked, named for what it checks. Make them
+required checks on `main` so a merge can't skip them:
 
 | Check | What it does |
 | --- | --- |
-| Skill drift | Each skill this change touches says the same thing for every client; copies that differ are reviewed by Claude (see [Keeping skills in sync](#keeping-skills-in-sync)) |
-| Packages and versions | The script tests, every way clients install today checked against the base branch, then the package check |
-| Install | `claude plugin validate`, then installs this branch with the real Claude Code and Codex CLIs, running the README's commands, and updates installs made from the base branch to exactly this branch's packages and versions |
-| Publish dry run | Rehearses the merge on GitHub itself, with one step per client so each reports on its own: Claude Code, Codex, the ChatGPT and Codex directory, the Cursor Marketplace and Antigravity. Each step pushes a throwaway branch at `main`, installs from it the way users install from `main` today, moves the branch to this PR merged into `main`, and updates. Claude Code and Codex use their real CLIs and the README's commands. Cursor and Antigravity have no CLI that installs plugins, so their steps clone the branch from GitHub and follow their marketplace file to the package. The ChatGPT step zips Codex's package as a hand upload would, unpacks it, and checks OpenAI's rules (no symlinks, no lifecycle hooks, one MCP server, images under 5 MiB); the zip is deleted, never uploaded. A step fails if its client misses a change, loads a change under the same version (files it never reads may go), ends up on another version than `main` would publish, goes down a version, changes its MCP servers, or gets a manifest that isn't named `canva`, has no version, or lists a skill that is missing or misnamed. Every step runs even if an earlier one fails, and each deletes its branch. It then builds what each platform gets with `scripts/build-zips.sh` and uploads the five zips as the run's `platform-zips` artifact. A pull request from a fork can't push branches, so there the job is skipped. Run one client yourself with `node scripts/publish-dry-run.mjs --repo <owner/name> --client <claude\|codex\|chatgpt\|cursor\|antigravity>` |
+| Skills: each changed skill offers the same features in every client | Copies of each skill this change touches are compared across clients; copies that differ are reviewed by Claude (see [Keeping skills in sync](#keeping-skills-in-sync)) |
+| Script tests: version check | `check-packages.test.mjs` |
+| Script tests: skill copying and drift records | `sync-skills.test.mjs` |
+| Script tests: AI skill comparison | `compare-skills.test.mjs` |
+| Script tests: skill references and manifest paths | `skill-references.test.mjs` |
+| Script tests: marketplace files | `marketplaces.test.mjs` |
+| Versions: every package that changed has a new version | `check-packages.mjs` against the base branch |
+| Compatibility: every way clients install today still works | `compat.test.mjs` against the base branch |
+| Claude: plugin passes claude plugin validate --strict | `claude plugin validate --strict plugins/canva` |
+| Claude: marketplace passes claude plugin validate --strict | `claude plugin validate --strict .` |
+| Install: Claude Code and Codex install and update with their real CLIs | `install.test.mjs`: installs this branch, running the README's commands, and updates installs made from the base branch to exactly this branch's packages and versions |
+| Publish dry run: Claude Code users update with the real CLI | One client's rehearsal of the merge, as below |
+| Publish dry run: Codex users update with the real CLI | As below |
+| Publish dry run: ChatGPT and Codex directory upload zip meets OpenAI's rules | As below |
+| Publish dry run: Cursor Marketplace delivers the Cursor package | As below |
+| Publish dry run: Antigravity marketplace delivers the Antigravity package | As below |
+| Antigravity: plugin passes agy plugin validate --strict | The intake form wants zero errors |
+| Zips: each platform's upload zip is built | `scripts/build-zips.sh`, uploaded as the run's `platform-zips` artifact |
+
+Each **Publish dry run** check rehearses the merge on GitHub itself for one
+client. It pushes a throwaway branch at `main`, installs from it the way users
+install from `main` today, moves the branch to this PR merged into `main`, and
+updates. Claude Code and Codex use their real CLIs and the README's commands.
+Cursor and Antigravity have no CLI that installs plugins, so their checks clone
+the branch from GitHub and follow their marketplace file to the package. The
+ChatGPT check zips Codex's package as a hand upload would, unpacks it, and
+checks OpenAI's rules (no symlinks, no lifecycle hooks, one MCP server, images
+under 5 MiB); the zip is deleted, never uploaded. A check fails if its client
+misses a change, loads a change under the same version (files it never reads
+may go), ends up on another version than `main` would publish, goes down a
+version, changes its MCP servers, or gets a manifest that isn't named `canva`,
+has no version, or lists a skill that is missing or misnamed. Each deletes its
+branch. A pull request from a fork can't push branches, so there these checks
+are skipped. Run one client yourself with `node scripts/publish-dry-run.mjs
+--repo <owner/name> --client <claude\|codex\|chatgpt\|cursor\|antigravity>`
 
 ## Tests
 
@@ -201,6 +233,7 @@ node --test scripts/check-packages.test.mjs
 node --test scripts/sync-skills.test.mjs
 node --test scripts/compare-skills.test.mjs
 node --test scripts/skill-references.test.mjs
+node --test scripts/marketplaces.test.mjs
 node --test scripts/compat.test.mjs     # compares with origin/main; set COMPAT_BASE to change it
 node --test scripts/install.test.mjs
 ```
@@ -218,6 +251,12 @@ node --test scripts/install.test.mjs
   also checks every path in each client's manifest and marketplace entry, for
   all four clients: each exists, stays inside the package, and skills live in
   `skills/` with a `SKILL.md` named after its folder, none left unlisted.
+- `marketplaces.test.mjs` checks each client's marketplace file against that
+  client's documented rules (kebab-case names, `owner.name`; for Codex
+  `interface.displayName`, a local `./` source, `policy` and `category`), that
+  all four use the same marketplace name, and that the `canva` entry points
+  inside `plugins/` at a package whose manifest has the same name and
+  description.
 - `sync-skills.test.mjs` covers an edit made for one client, a new file or
   skill only some clients have, recorded and stale drift, and `--write`.
 - `compat.test.mjs` works out what each install route hands a client, on the
