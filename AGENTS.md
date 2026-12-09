@@ -10,10 +10,10 @@ changes only that client. [PUBLISHING.md](PUBLISHING.md) has the background.
 Whatever lands on `main` is what users install, so treat every merge as a
 release of the skill text.
 
-Read these first:
+This file holds only what the other docs do not. Read these first:
 
-- [README.md](README.md): what the repo is, the active and inactive skills,
-  and install steps.
+- [README.md](README.md): what the repo is, the host layout, the active and
+  inactive skills, and install steps.
 - Section 6 of `canva-agent-guide`, in any client's copy (for example
   [Claude's](plugins/canva/skills/canva-agent-guide/SKILL.md)): how to write
   or change a skill, with a template and a checklist.
@@ -78,7 +78,10 @@ to change before you make them.
   manifest, `.mcp.json` or skills in `plugins/canva/`, or to `.claude-plugin/`,
   releases Claude. Leave them alone unless the change is a Claude release, and
   note Claude fixes that can wait in PUBLISHING.md for its next release. Its
-  README and `inactive-skills/` can change without one.
+  README and `inactive-skills/` can change without one. Existing Claude users
+  get skill changes only when the `version` in
+  `plugins/canva/.claude-plugin/plugin.json` changes; until then, merged
+  changes reach new installs only.
 - **Bump only the clients whose loaded files changed.** That means the
   manifest, the files it points to, the skills it loads, and the MCP config.
   READMEs and drafts don't count. A patch bump is enough. Don't bump a client
@@ -187,6 +190,42 @@ agy plugin validate --strict plugins/canva-antigravity
 
 If a validator isn't installed, say which one you skipped. Load a package to
 try a skill end to end, for example `claude --plugin-dir ./plugins/canva`.
+
+Check every tracked JSON file parses. The checks above parse the manifests,
+MCP configs, marketplace files and `skill-drift.json`, but not the rest, such
+as `package.json`:
+
+```bash
+for f in $(git ls-files '*.json'); do jq empty "$f" || echo "INVALID $f"; done
+```
+
+Print each client's version, from its manifest and its marketplace catalog.
+Versions are per client, so they needn't match each other; check them against
+what `check-packages.ts` reports:
+
+```bash
+for f in .claude-plugin/marketplace.json .cursor-plugin/marketplace.json .antigravity-plugin/marketplace.json plugins/canva/.claude-plugin/plugin.json plugins/canva-codex/.codex-plugin/plugin.json plugins/canva-cursor/.cursor-plugin/plugin.json plugins/canva-antigravity/plugin.json; do printf '%s %s\n' "$(jq -r '.version // .metadata.version' "$f")" "$f"; done
+```
+
+Check that Claude's manifest lists every skill in its package, and that each
+folder matches its `name` in every package. The tests cover both:
+`skill-references.test.ts` checks names, and `check-packages.ts` fails on a
+skill missing from Claude's manifest. This prints the same in one place:
+
+```bash
+python3 -I - <<'EOF'
+import glob, json, os, re
+manifest = "plugins/canva/.claude-plugin/plugin.json"
+dirs = set(os.listdir("plugins/canva/skills"))
+listed = {os.path.basename(p) for p in json.load(open(manifest))["skills"]}
+print(manifest, "missing:", sorted(dirs - listed), "extra:", sorted(listed - dirs))
+for path in sorted(glob.glob("plugins/*/skills/*/SKILL.md")):
+    folder = os.path.basename(os.path.dirname(path))
+    name = re.search(r"^name:\s*(\S+)", open(path, encoding="utf-8").read(), re.M).group(1)
+    if name != folder:
+        print("name mismatch:", path, "!=", name)
+EOF
+```
 
 These checks cover structure only. Whether a skill works needs a real run
 against the Canva MCP server with a signed-in Canva account; say so when you
