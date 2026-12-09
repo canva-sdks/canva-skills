@@ -36,9 +36,18 @@ With a package per client:
 
 Claude keeps `plugins/canva/` because the Claude directory reads its manifest
 from that path. Don't move or rename it. The split left it exactly as it was,
-so Claude stays on 1.3.0 and its users get nothing new. It still holds the other
-clients' old manifests and `inactive-skills/`; no client reads them now, and
-they can go in Claude's next release.
+so Claude stays on 1.3.0 and its users get nothing new. Any change inside it is
+a Claude release, so two leftovers wait for Claude's next one:
+
+- the other clients' old manifests (`.codex-plugin/`, `.cursor-plugin/`,
+  `.cursor/`, `plugin.json`, `mcp_config.json`). No client reads them: every
+  marketplace points at its client's own package, and an install pinned to an
+  older commit keeps that commit's files. Don't edit them; the real Codex
+  manifest is `plugins/canva-codex/.codex-plugin/plugin.json`.
+- its `README.md`, which still calls it the shared package for every client.
+
+It is also the only package with `inactive-skills/`, where skills are drafted.
+No client registers them.
 
 ## Making a change
 
