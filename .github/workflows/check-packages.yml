@@ -101,11 +101,12 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: |
           # The first push to a branch has no "before" commit to compare with.
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
-            node scripts/check-packages.mjs
-          else
-            node scripts/check-packages.mjs --base "$BASE"
-          fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then args=(); else args=(--base "$BASE"); fi
+          if out=$(node scripts/check-packages.mjs "${args[@]}" 2>&1); then echo "$out"; exit 0; fi
+          echo "$out"
+          # GitHub shows a continue-on-error step as passed, so name each problem as a warning.
+          echo "$out" | sed -n 's/^  - /::warning title=[optional] version check::/p'
+          exit 1
 
       - name: Every way clients install today still works
         if: ${{ !cancelled() }}
