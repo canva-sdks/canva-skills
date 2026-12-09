@@ -70,9 +70,10 @@ No client registers them.
 
 ## Keeping skills in sync
 
-Each client's copy of a skill may be adapted to that client: the tools and
-commands it has, steps it can't take, wording. It must not miss or add a fix,
-rule or step the other clients could follow. CI checks this with
+Each client's copy of a skill may be adapted to that client: wording, the tools
+and commands it has, steps it can't take. It must offer the same features: the
+tasks, inputs, outputs, checks and questions to the user (such as approval
+before saving) that the other clients could offer too. CI checks this with
 `scripts/compare-skills.mjs`:
 
 - Only skills the change touches in any client's package are checked, and then
@@ -80,8 +81,9 @@ rule or step the other clients could follow. CI checks this with
   compared with each other.
 - A skill whose copies all match passes without a review.
 - The rest go to Claude in one request, each version of a file shown once with
-  the clients that share it. A skill passes only if Claude judges every
-  difference an adaptation; drift names the clients out of line.
+  the clients that share it. A skill passes when Claude finds every copy
+  offers the same features, however differently it's worded; drift names the
+  feature and the clients out of line.
 - The **Skill drift** check shows a table of each reviewed skill, how to fix
   drift, what differs file by file, and the tokens the review used. Each
   finding is also annotated on that client's file in the PR's diff.

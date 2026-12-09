@@ -2,8 +2,8 @@
 // Checks that each skill says the same thing in every client's package, using
 // Claude to judge copies that differ. No client is the reference: a skill's
 // copies are compared with each other. A copy may adapt the skill to its
-// client (tool names, steps the client can't take, wording); it may not miss
-// or add a fix, rule or step the other clients could follow. Differences
+// client (wording, tool names, steps the client can't take); it may not lack
+// or add a feature the other clients could offer. Differences
 // recorded in skill-drift.json are allowed without a review.
 //
 //   npm install --no-save @anthropic-ai/sdk@1.18.0
@@ -22,17 +22,19 @@ export const MODEL = 'claude-sonnet-5-5';
 export const MAX_REVIEWS = 20;
 export const MAX_REVIEW_BYTES = 400_000;
 
-const SYSTEM = `You review the copies of agent skills, each skill on its own. Each skill ships to several AI clients (Claude, Codex, Cursor, Antigravity), each with its own copy so it can be adapted to that client. No copy is the reference. For each skill you decide whether every copy says the same thing in substance.
+const SYSTEM = `You check that each skill offers the same features in every AI client it ships to (Claude, Codex, Cursor, Antigravity). Each client has its own copy so it can be adapted to that client, and no copy is the reference. Judge each skill on its own, by feature, not by wording.
 
-Allowed (host adaptation):
-- naming the tools, commands, settings or UI that a client has
-- leaving out or rewording a step because a client lacks the tool or capability it needs
-- wording, formatting, typo fixes, and reordering that keeps the meaning
+A feature is something the skill does for the user: a task it carries out, an input or option it takes, an output it produces, a check it makes, or a point where it stops to ask the user, such as approval before saving or publishing.
 
-Not allowed (drift):
-- a fix, rule, constraint, approval or safety instruction, workflow step, reference file, example, or user-facing behaviour that some copies have and others lack or contradict, where those other clients could follow it too
+The same features (pass), however much the text differs:
+- wording, structure, order, formatting, length or level of detail
+- explanations, tips, examples or references added or left out, where they don't change what the skill does
+- naming the tools, commands or UI a client has, or doing a step a different way on that client
+- leaving out a feature the client can't support
 
-For each difference, name the clients whose copy is out of line with the rest. Judge only the skill text. When you can't tell whether a difference is an adaptation, call it drift.`;
+Drift (fail): a copy lacks a feature the other copies have, adds one they don't, or changes one in a way the user would notice, such as a different result or a skipped question or approval, and that client could offer it like the others.
+
+Call drift only when you can name the feature. For each difference, name the clients whose copy is out of line with the rest, and say what the feature is in plain words.`;
 
 const ID = { type: 'string', enum: CLIENTS.map(c => c.id) };
 const SKILL = {
@@ -40,7 +42,7 @@ const SKILL = {
   properties: {
     skill: { type: 'string' },
     verdict: { type: 'string', enum: ['same_substance', 'drift'] },
-    summary: { type: 'string', description: 'One sentence a reviewer can act on.' },
+    summary: { type: 'string', description: 'One sentence: the feature that differs and where, or that every copy offers the same features.' },
     differences: {
       type: 'array',
       items: {
@@ -49,7 +51,7 @@ const SKILL = {
           file: { type: 'string' },
           clients: { type: 'array', items: ID, description: 'The clients whose copy differs from the rest.' },
           kind: { type: 'string', enum: ['host_adaptation', 'drift'] },
-          what: { type: 'string', description: 'What differs, in one sentence.' },
+          what: { type: 'string', description: 'The feature that differs, or how the copy is adapted, in one sentence.' },
         },
         required: ['file', 'clients', 'kind', 'what'],
         additionalProperties: false,
@@ -221,7 +223,7 @@ export function summarize({ errors, results, packages, usage, exact = false }) {
   lines.push(
     exact
       ? `<sub>Compared word for word: this run has no API key (as on pull requests from forks), so any difference fails. Differences recorded in \`${DRIFT_FILE}\` are allowed.</sub>`
-      : `<sub>Only skills this change touches are checked, every client's copy of each, compared with each other; no client is the reference. Skills whose copies match word for word aren't reviewed. The rest are reviewed by AI: adapting a skill to a client passes; a rule, step or fix that some copies have and others don't fails. Differences recorded in \`${DRIFT_FILE}\` are allowed.</sub>`,
+      : `<sub>Only skills this change touches are checked, every client's copy of each, compared with each other; no client is the reference. Skills whose copies match word for word aren't reviewed. The rest are reviewed by AI: copies pass when they offer the same features, however they're worded; a feature some clients get and others could but don't fails. Differences recorded in \`${DRIFT_FILE}\` are allowed.</sub>`,
   );
   return lines.join('\n') + '\n';
 }
