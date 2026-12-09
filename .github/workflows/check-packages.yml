@@ -93,10 +93,19 @@ jobs:
         with:
           node-version: 24
 
+      # Pinned like the actions; bump them on purpose. agy comes from its release
+      # manifest (antigravity.google/cli/install.sh) and is checked against its sha512.
       - name: Install the Claude Code, Codex and Antigravity CLIs
+        env:
+          AGY_URL: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/linux-x64/cli_linux_x64.tar.gz
+          AGY_SHA512: 10e4b681c388e020d56f25e07c1838d5dee2a23a57b2cd36bc354c02a58d212b6cbc3b0b7e713c8acd697ac1e74317abbd60aeebb6351ae21c3a158c7ecef8be
         run: |
-          npm install -g @anthropic-ai/claude-code@stable @openai/codex
-          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          npm install -g @anthropic-ai/claude-code@2.1.332 @openai/codex@0.175.0
+          curl -fsSL -o "$RUNNER_TEMP/agy.tar.gz" "$AGY_URL"
+          echo "$AGY_SHA512  $RUNNER_TEMP/agy.tar.gz" | sha512sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/agy.tar.gz" -O antigravity > "$HOME/.local/bin/agy"
+          chmod +x "$HOME/.local/bin/agy"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       # Reported, but doesn't fail the check.
@@ -168,7 +177,7 @@ jobs:
           node-version: 24
 
       - name: Install the Claude Code and Codex CLIs
-        run: npm install -g @anthropic-ai/claude-code@stable @openai/codex
+        run: npm install -g @anthropic-ai/claude-code@2.1.332 @openai/codex@0.175.0
 
       - name: Claude Code users update with the real CLI
         if: ${{ !cancelled() }}
@@ -193,6 +202,14 @@ jobs:
       - name: Each platform's upload zip is built
         if: ${{ !cancelled() }}
         run: scripts/build-zips.sh "${{ github.repository }}" HEAD platform-zips
+
+      # The script deletes its branches when it ends, but a cancelled run can stop it first.
+      - name: Delete this run's throwaway branches
+        if: ${{ always() }}
+        run: |
+          for ref in $(git ls-remote --heads origin "publish-dry-run/$ID*" | cut -f2); do
+            git push -q origin --delete "${ref#refs/heads/}" || true
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

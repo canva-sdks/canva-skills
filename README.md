@@ -34,8 +34,9 @@ Claude keeps the `plugins/canva/` path because the Claude directory reads its
 manifest from there. What Claude loads from it is unchanged by the split. Every
 package installs under the plugin name `canva`.
 
-Each package has its own version in its manifest. Versions change only in a
-release pull request; see [AGENTS.md](AGENTS.md#releasing).
+Each package has a `version` in its manifest. Versions change only in a
+release pull request, which sets the same version in all of them; see
+[AGENTS.md](AGENTS.md#releasing).
 
 To see where hosts differ, compare their skill folders:
 
@@ -416,8 +417,8 @@ To add a new skill:
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
 4. Register it in the manifests that list skills: `plugins/canva/.claude-plugin/plugin.json` and `plugins/canva-antigravity/plugin.json`. Codex and Cursor pick up everything in their `skills/` folder
-5. Make the change in one client's package, then run `node scripts/sync-skills.ts --write --from <client>` to copy it to every host. Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
-6. Bump the `version` in the manifest of every host whose package changed, then run `node scripts/check-packages.ts --base origin/main`
+5. Make the change in one client's package, then run `node scripts/sync-skills.ts --write --from <client>` to copy it to every host but Claude (add `--claude` for a Claude release). Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
+6. Leave every `version` alone: versions change in a release pull request (see [AGENTS.md](AGENTS.md#releasing)). Run `node scripts/check-packages.ts --base origin/main` to see what the change releases to each host
 7. Update this README with the new skill
 
 ## License

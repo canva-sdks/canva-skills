@@ -46,11 +46,13 @@ off to skills that are in the same package.
   prefix must keep it on every Canva tool call, including repeat and repair
   calls. Do not put the user's raw prompt in `user_intent`.
 - **Shared reference files stay identical.** `references/publish-links.md`
-  exists in four skills. Change all copies together.
+  exists in four skills in every package, so sixteen copies. Change all copies
+  together.
 - **What Claude loads is a Claude release.** Merging a change to Claude's
   manifest, `.mcp.json` or skills in `plugins/canva/`, or to `.claude-plugin/`,
-  releases Claude. Leave them alone unless the change is a Claude release. Its
-  README and `inactive-skills/` can change without one.
+  reaches new Claude installs at once and existing ones at Claude's next
+  release (see [Releasing](#releasing)). Leave them alone unless the change is a
+  Claude release. Its README and `inactive-skills/` can change without one.
 - **A skill's folder name is its name.** `name:` in its `SKILL.md`
   frontmatter must match the folder.
 - **Skills stay the same for every host.** Make the copies match before you
@@ -82,9 +84,9 @@ were asked to change, and don't change the other copies without asking.
 
 5. On yes, make the change in each copy, adapted where the host differs. If
    the copies matched before, `node scripts/sync-skills.ts --write --from <client>`
-   copies it to every host at once, Claude's package included. Unless this
-   is a Claude release, undo it there with `git checkout -- plugins/canva` and
-   record Claude's copy as `different` until Claude's next release.
+   copies it to every host at once except Claude, and you record Claude's copy
+   as `different` until Claude's next release. Add `--claude` only for a Claude
+   release.
 6. A host the user leaves out, whose copy now gives users different features
    from the others, needs a `skill-drift.json` entry with the reason. Ask before
    adding one:
@@ -109,7 +111,8 @@ to change before you make them.
 ### Bring a copy back in line
 
 Copy another host's version over it, for example
-`node scripts/sync-skills.ts --write --from cursor`, or edit it by hand. Delete
+`node scripts/sync-skills.ts --write --from cursor` (add `--claude` when the
+copy is Claude's), or edit it by hand. Delete
 its `different` entry: the checks fail while an entry names a copy that
 matches again.
 

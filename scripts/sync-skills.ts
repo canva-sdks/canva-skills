@@ -4,7 +4,8 @@
 // reference: a skill's copies are compared with each other.
 //
 //   node scripts/sync-skills.ts                       # check
-//   node scripts/sync-skills.ts --write --from cursor # copy Cursor's skills to the other clients
+//   node scripts/sync-skills.ts --write --from cursor # copy Cursor's skills to the other clients, not Claude
+//   node scripts/sync-skills.ts --write --from cursor --claude # Claude too: a Claude release
 //
 // It fails on any difference skill-drift.json doesn't record, and on any
 // record that no longer matches a difference, so the file only ever lists real
@@ -145,8 +146,9 @@ export function check(tree: Tree = workingTree()): string[] {
 }
 
 // Copies `from`'s skills into every other client, except where the record
-// says that client is meant to differ. Returns the files it changed.
-export function write(fromId: string, root = '.'): string[] {
+// says that client is meant to differ. Claude is left alone unless `claude` is
+// set, since changing what it loads releases it. Returns the files it changed.
+export function write(fromId: string, root = '.', { claude = false } = {}): string[] {
   const tree = workingTree();
   const { packages } = findDrift(tree);
   const record = readRecord(tree);
@@ -155,7 +157,7 @@ export function write(fromId: string, root = '.'): string[] {
   const keep = (client: string, file: string) =>
     record.different.some(d => d.client === client && (d.file === file || d.file === file.split('/')[0]));
   const changed: string[] = [];
-  for (const p of packages.filter(p => p !== source)) {
+  for (const p of packages.filter(p => p !== source && (claude || p.client.id !== 'claude'))) {
     for (const skill of source.skills) {
       if (record.missing.some(m => m.client === p.client.id && m.skill === skill)) continue;
       const wanted = [...source.files.keys()].filter(f => f.startsWith(`${skill}/`));
@@ -194,8 +196,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (args.includes('--write')) {
     try {
       if (fromIdx < 0) throw new Error(`Say which client's copy is right: --write --from <${CLIENTS.map(c => c.id).join('|')}>`);
-      const changed = write(args[fromIdx + 1]);
+      const changed = write(args[fromIdx + 1], '.', { claude: args.includes('--claude') });
       console.log(changed.length ? `Copied:\n  ${changed.join('\n  ')}` : 'Nothing to copy.');
+      if (!args.includes('--claude') && args[fromIdx + 1] !== 'claude') console.log(`Left Claude's package alone. Record its copy as different in ${DRIFT_FILE}, or add --claude for a Claude release.`);
       if (changed.length) console.log('List any new skill in the manifests that list skills. Versions change in the release PR.');
     } catch (e) {
       console.error((e as Error).message);

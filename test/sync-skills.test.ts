@@ -96,10 +96,20 @@ test('--write --from claude copies Claude\'s change to every client, keeping rec
   assert.match(repo.read('plugins/canva-codex/skills/canva-b/SKILL.md'), /Codex only/, 'keeps recorded drift');
 });
 
-test('--write --from copies another client\'s change everywhere', () => {
+test('--write --from copies another client\'s change everywhere but Claude', () => {
   const repo = makeRepo();
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Fixed in Codex first.'));
   const r = repo.run(['--write', '--from', 'codex']);
+  assert.equal(r.code, 1, 'Claude\'s copy now differs until it is recorded');
+  assert.match(r.out, /Left Claude's package alone/);
+  for (const dir of CLIENT_DIRS.filter(d => d !== 'canva')) assert.match(repo.read(`plugins/${dir}/skills/canva-a/SKILL.md`), /Fixed in Codex first/);
+  assert.doesNotMatch(repo.read('plugins/canva/skills/canva-a/SKILL.md'), /Fixed in Codex first/);
+});
+
+test('--write --claude copies to Claude as well', () => {
+  const repo = makeRepo();
+  repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Fixed in Codex first.'));
+  const r = repo.run(['--write', '--from', 'codex', '--claude']);
   assert.equal(r.code, 0, r.out);
   for (const dir of CLIENT_DIRS) assert.match(repo.read(`plugins/${dir}/skills/canva-a/SKILL.md`), /Fixed in Codex first/);
 });
