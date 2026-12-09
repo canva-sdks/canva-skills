@@ -1,11 +1,25 @@
 # Working in this repo
 
-These notes are for changing this repository's skills. If you are only using
-Canva's skills, ignore them.
+These notes are for coding agents changing this repository's skills. If you
+are only using Canva's skills, ignore them. `CLAUDE.md` imports this file; keep
+shared guidance here, not there.
 
 Each AI client has its own package, with its own copy of every skill it ships,
 written for that client's tools. Nothing is shared: changing one client's copy
 changes only that client. [PUBLISHING.md](PUBLISHING.md) has the background.
+Whatever lands on `main` is what users install, so treat every merge as a
+release of the skill text.
+
+This file holds only what the other docs do not. Read these first:
+
+- [README.md](README.md): what the repo is, the host layout, the active and
+  inactive skills, and install steps.
+- Section 6 of `canva-agent-guide`, in any client's copy (for example
+  [Claude's](plugins/canva/skills/canva-agent-guide/SKILL.md)): how to write
+  or change a skill, with a template and a checklist.
+- The `README.md` in a client's marketplace folder (`.claude-plugin/`,
+  `.agents/plugins/`, `.cursor-plugin/`, `.antigravity-plugin/`, `.cursor/`)
+  before changing that client's files.
 
 ## Layout
 
@@ -14,7 +28,7 @@ changes only that client. [PUBLISHING.md](PUBLISHING.md) has the background.
 | Claude | `plugins/canva/` | `.claude-plugin/plugin.json` | the ones its manifest lists |
 | Codex | `plugins/canva-codex/` | `.codex-plugin/plugin.json` | every folder in `skills/` |
 | Cursor | `plugins/canva-cursor/` | `.cursor-plugin/plugin.json` | every folder in `skills/` |
-| Antigravity | `plugins/canva-antigravity/` | `plugin.json` | every folder in `skills/` |
+| Antigravity | `plugins/canva-antigravity/` | `plugin.json` | the ones its manifest lists |
 
 Each package is installed on its own, so a skill can only use files and hand
 off to skills that are in the same package.
@@ -64,11 +78,17 @@ to change before you make them.
   manifest, `.mcp.json` or skills in `plugins/canva/`, or to `.claude-plugin/`,
   releases Claude. Leave them alone unless the change is a Claude release, and
   note Claude fixes that can wait in PUBLISHING.md for its next release. Its
-  README and `inactive-skills/` can change without one.
+  README and `inactive-skills/` can change without one. Existing Claude users
+  get skill changes only when the `version` in
+  `plugins/canva/.claude-plugin/plugin.json` changes; until then, merged
+  changes reach new installs only.
 - **Bump only the clients whose loaded files changed.** That means the
   manifest, the files it points to, the skills it loads, and the MCP config.
   READMEs and drafts don't count. A patch bump is enough. Don't bump a client
   to match another; versions are per client.
+- **Two manifests list skills by name.** Adding, renaming or removing a skill
+  in Claude or Antigravity means updating that client's manifest too. Codex
+  and Cursor load every folder in `skills/` on their own.
 - **A skill's folder name is its name.** `name:` in its `SKILL.md`
   frontmatter must match the folder.
 - **Skills stay the same for every client.** Make the copies match before you
@@ -81,6 +101,15 @@ to change before you make them.
   its client (its tools, commands and UI, or a step it does another way)
   without a record. A copy that gives users different features needs a
   `skill-drift.json` entry, or the change is drift.
+- **Keep `[skill:<name>]` tags.** Skills that require this `user_intent`
+  prefix must keep it on every Canva tool call, including repeat and repair
+  calls. Don't put the user's raw prompt in `user_intent`.
+- **Shared reference files stay identical.** `references/publish-links.md` is
+  in four skills in every package. Change all of them together: the checks
+  compare one file across clients, not across skills.
+- **Keep symlinks intact.** `.cursor/skills` and
+  `plugins/canva-cursor/.cursor/skills` link to Cursor's `skills/` folder.
+  Don't replace them with copies.
 - **Drafts go in `plugins/canva/inactive-skills/`.** No client loads them.
 
 ## Other changes
@@ -95,7 +124,7 @@ matches again. Bump that client.
 ### Ship a skill to some clients only
 
 1. Put the folder in the `skills/` of each client that should have it. Add it
-   to Claude's manifest if Claude gets it.
+   to Claude's and Antigravity's manifests if they get it.
 2. For each client that leaves it out, add a `missing` entry:
 
    ```json
@@ -112,8 +141,8 @@ entry, add the `missing` entry, and bump that client.
 
 1. Draft it in `plugins/canva/inactive-skills/<name>/`.
 2. Suggest which clients should get it, as above. Copy it into the `skills/`
-   of each one, written for that client, and list it in Claude's
-   manifest if Claude gets it. Adding it to Claude is a Claude
+   of each one, written for that client, and list it in Claude's and
+   Antigravity's manifests if they get it. Adding it to Claude is a Claude
    release.
 3. Record `missing` for the clients that leave it out, bump the rest, and add
    it to the README.
@@ -153,3 +182,64 @@ node scripts/check-packages.ts --base origin/main
 | `hands off to <skill>, which <Client> doesn't ship` | Ship that skill to the client, or reword the hand-off |
 | `links to <path>, which isn't in its package` | Copy the file into that client's skill, or drop the link |
 | `has drifted in <clients>` | Make the copies offer the same features, or record why one differs |
+
+Run the client's validator when you change its package. CI runs all three:
+
+```bash
+claude plugin validate --strict plugins/canva
+claude plugin validate --strict .
+agy plugin validate plugins/canva-antigravity
+```
+
+If a validator isn't installed, say which one you skipped. Load a package to
+try a skill end to end, for example `claude --plugin-dir ./plugins/canva`.
+
+Check every tracked JSON file parses. The checks above parse the manifests,
+MCP configs, marketplace files and `skill-drift.json`, but not the rest, such
+as `package.json`:
+
+```bash
+for f in $(git ls-files '*.json'); do jq empty "$f" || echo "INVALID $f"; done
+```
+
+Print each client's version, from its manifest and its marketplace catalog.
+Versions are per client, so they needn't match each other; check them against
+what `check-packages.ts` reports:
+
+```bash
+for f in .claude-plugin/marketplace.json .cursor-plugin/marketplace.json .antigravity-plugin/marketplace.json plugins/canva/.claude-plugin/plugin.json plugins/canva-codex/.codex-plugin/plugin.json plugins/canva-cursor/.cursor-plugin/plugin.json plugins/canva-antigravity/plugin.json; do printf '%s %s\n' "$(jq -r '.version // .metadata.version' "$f")" "$f"; done
+```
+
+Check that Claude's and Antigravity's manifests list every skill in their
+packages, and that each folder matches its `name` in every package. The tests
+cover both: `skill-references.test.ts` checks names, and `check-packages.ts`
+fails on a skill missing from a manifest that lists skills. This prints the
+same in one place:
+
+```bash
+python3 -I - <<'EOF'
+import glob, json, os, re
+for pkg, manifest in [("plugins/canva", ".claude-plugin/plugin.json"), ("plugins/canva-antigravity", "plugin.json")]:
+    dirs = set(os.listdir(f"{pkg}/skills"))
+    listed = {os.path.basename(p) for p in json.load(open(f"{pkg}/{manifest}"))["skills"]}
+    print(f"{pkg}/{manifest}", "missing:", sorted(dirs - listed), "extra:", sorted(listed - dirs))
+for path in sorted(glob.glob("plugins/*/skills/*/SKILL.md")):
+    folder = os.path.basename(os.path.dirname(path))
+    name = re.search(r"^name:\s*(\S+)", open(path, encoding="utf-8").read(), re.M).group(1)
+    if name != folder:
+        print("name mismatch:", path, "!=", name)
+EOF
+```
+
+These checks cover structure only. Whether a skill works needs a real run
+against the Canva MCP server with a signed-in Canva account; say so when you
+haven't done that run.
+
+## Git and pull requests
+
+- Branch from `main`; changes land through pull requests on
+  `canva-sdks/canva-skills`.
+- Keep each PR to one skill or one concern. Commit subjects are plain
+  imperative sentences describing the outcome, for example
+  "Tag every campaign skill Canva call and keep prompts out of user_intent".
+- When a PR changes what a skill does, update its README entry in the same PR.
