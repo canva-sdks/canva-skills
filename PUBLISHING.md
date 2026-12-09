@@ -35,16 +35,13 @@ With a package per client:
 | Antigravity | `plugins/canva-antigravity/` | `plugin.json` | `.antigravity-plugin/marketplace.json` |
 
 Claude keeps `plugins/canva/` because the Claude directory reads its manifest
-from that path. Don't move or rename it. The split left it exactly as it was,
-so Claude stays on 1.3.0 and its users get nothing new. Any change inside it is
-a Claude release, so two leftovers wait for Claude's next one:
-
-- the other clients' old manifests (`.codex-plugin/`, `.cursor-plugin/`,
-  `.cursor/`, `plugin.json`, `mcp_config.json`). No client reads them: every
-  marketplace points at its client's own package, and an install pinned to an
-  older commit keeps that commit's files. Don't edit them; the real Codex
-  manifest is `plugins/canva-codex/.codex-plugin/plugin.json`.
-- its `README.md`, which still calls it the shared package for every client.
+from that path. Don't move or rename it. What Claude loads from it (its
+manifest, `.mcp.json` and skills) is exactly as it was, so Claude stays on
+1.3.0 and its users get nothing new. The split removed the other clients' old
+manifests from it (`.codex-plugin/`, `.cursor-plugin/`, `.cursor/`,
+`plugin.json`, `mcp_config.json`): every marketplace now points at its client's
+own package, and an install pinned to an older commit keeps that commit's
+files. Its `README.md` now describes it as Claude's package only.
 
 It is also the only package with `inactive-skills/`, where skills are drafted.
 No client registers them.
@@ -53,7 +50,7 @@ No client registers them.
 
 1. **Edit the packages that should change.** For a fix every client needs,
    make it in one client's package and copy it to the others with
-   `node scripts/sync-skills.mjs --write --from <that client>`. For a client-specific change, edit
+   `node scripts/sync-skills.ts --write --from <that client>`. For a client-specific change, edit
    only that client's package and record it in `skill-drift.json` (see
    [Keeping skills in sync](#keeping-skills-in-sync)).
 2. **Bump the version of every client whose package changed**, in that
@@ -63,7 +60,7 @@ No client registers them.
 3. **Run the check:**
 
    ```bash
-   node scripts/check-packages.mjs --base origin/main
+   node scripts/check-packages.ts --base origin/main
    ```
 
    It prints what this change releases to each client, and fails if a client's
@@ -75,7 +72,7 @@ Each client's copy of a skill may be adapted to that client: wording, the tools
 and commands it has, steps it can't take. It must offer the same features: the
 tasks, inputs, outputs, checks and questions to the user (such as approval
 before saving) that the other clients could offer too. CI checks this with
-`scripts/compare-skills.mjs`:
+`scripts/compare-skills.ts`:
 
 - Only skills the change touches in any client's package are checked, and then
   every client's copy of each. No client is the reference: the copies are
@@ -85,7 +82,7 @@ before saving) that the other clients could offer too. CI checks this with
   the clients that share it. A skill passes when Claude finds every copy
   offers the same features, however differently it's worded; drift names the
   feature and the clients out of line.
-- The **Skill drift** check shows a table of each reviewed skill, how to fix
+- The **Skills** check shows a table of each reviewed skill, how to fix
   drift, what differs file by file, and the tokens the review used. Each
   finding is also annotated on that client's file in the PR's diff.
 - A difference recorded in `skill-drift.json` passes without a review.
@@ -95,15 +92,17 @@ before saving) that the other clients could offer too. CI checks this with
 
 It needs an `ANTHROPIC_API_KEY` repository secret. Without one, as on pull
 requests from forks, it compares word for word instead, like
-`sync-skills.mjs`. If the key isn't scoped to a workspace, add an
+`sync-skills.ts`. If the key isn't scoped to a workspace, add an
 `ANTHROPIC_WORKSPACE_ID` repository secret naming the workspace to bill.
 
 ```bash
-npm install --no-save @anthropic-ai/sdk@1.18.0
-ANTHROPIC_API_KEY=... node scripts/compare-skills.mjs
+npm install
+ANTHROPIC_API_KEY=... node scripts/compare-skills.ts
 ```
 
-`skill-drift.json` records drift that is meant to be there, with a reason:
+`skill-drift.json` records drift that is meant to be there, with a reason. Keep
+it short: match the copies where you can, and record drift only when a client
+can't take the change.
 
 ```json
 {
@@ -121,19 +120,19 @@ skill folder, under `skills/` whose copy is meant to differ from the other
 clients'. That client's copy is left out when the copies are compared.
 
 ```bash
-node scripts/sync-skills.mjs                       # exact check
-node scripts/sync-skills.mjs --write --from codex  # copy Codex's skills to every client
+node scripts/sync-skills.ts                       # exact check
+node scripts/sync-skills.ts --write --from codex  # copy Codex's skills to every client
 ```
 
 A missing skill always needs an entry. The checks fail on a record without a
 reason, and on a record that no longer matches a difference, so the file
 always lists exactly the drift there is. `--write` skips what the file records,
 removes files the `--from` client no longer has, and leaves version bumps to you;
-`check-packages.mjs` then says which clients need one.
+`check-packages.ts` then says which clients need one.
 
 ## The check
 
-`scripts/check-packages.mjs` runs on every pull request and push to `main`.
+`scripts/check-packages.ts` runs on every pull request and push to `main`.
 It checks that:
 
 - each client's marketplace entry points at a package of its own
@@ -146,7 +145,7 @@ It checks that:
 
 It compares what each client loads rather than file paths, so moving a package
 or dropping files the client never reads doesn't count as a change. Each
-client's `loads` in `scripts/packages.mjs` lists the files it reads by
+client's `loads` in `scripts/packages.ts` lists the files it reads by
 convention; add to it when a client starts reading another one.
 
 ## Why a changed package needs a new version
@@ -185,43 +184,75 @@ with that in mind.
 
 ## Checks every PR must pass
 
-These jobs in `.github/workflows/check-packages.yml` run on every pull
-request. Make them required checks on `main` so a merge can't skip them:
+`.github/workflows/check-packages.yml` runs four checks on every pull request,
+one per group. Each step checks one thing and runs even if an earlier step
+failed, so a check's steps show what passed and what didn't:
 
-| Check | What it does |
+| Check | Steps |
 | --- | --- |
-| Skill drift | Each skill this change touches says the same thing for every client; copies that differ are reviewed by Claude (see [Keeping skills in sync](#keeping-skills-in-sync)) |
-| Packages and versions | The script tests, every way clients install today checked against the base branch, then the package check |
-| Install | `claude plugin validate`, then installs this branch with the real Claude Code and Codex CLIs, running the README's commands, and updates installs made from the base branch to exactly this branch's packages and versions |
-| Publish dry run | Rehearses the merge on GitHub itself, with one step per client so each reports on its own: Claude Code, Codex, the ChatGPT and Codex directory, the Cursor Marketplace and Antigravity. Each step pushes a throwaway branch at `main`, installs from it the way users install from `main` today, moves the branch to this PR merged into `main`, and updates. Claude Code and Codex use their real CLIs and the README's commands. Cursor and Antigravity have no CLI that installs plugins, so their steps clone the branch from GitHub and follow their marketplace file to the package. The ChatGPT step zips Codex's package as a hand upload would, unpacks it, and checks OpenAI's rules (no symlinks, no lifecycle hooks, one MCP server, images under 5 MiB); the zip is deleted, never uploaded. A step fails if its client misses a change, loads a change under the same version (files it never reads may go), ends up on another version than `main` would publish, goes down a version, changes its MCP servers, or gets a manifest that isn't named `canva`, has no version, or lists a skill that is missing or misnamed. Every step runs even if an earlier one fails, and each deletes its branch. It then builds what each platform gets with `scripts/build-zips.sh` and uploads the five zips as the run's `platform-zips` artifact. A pull request from a fork can't push branches, so there the job is skipped. Run one client yourself with `node scripts/publish-dry-run.mjs --repo <owner/name> --client <claude\|codex\|chatgpt\|cursor\|antigravity>` |
+| Skills: same features in every client | Each changed skill offers the same features in every client: copies that differ are reviewed by Claude (see [Keeping skills in sync](#keeping-skills-in-sync)) |
+| Script tests | Every script type-checks (`tsc`); Version check (`check-packages.test.ts`); Skill copying and drift records (`sync-skills.test.ts`); AI skill comparison (`compare-skills.test.ts`); Skill references and manifest paths (`skill-references.test.ts`); Marketplace files (`marketplaces.test.ts`) |
+| Packages: valid, installable and compatible | **[optional]** Every package that changed has a new version (`check-packages.ts` against the base branch; reported, but doesn't fail the check); Every way clients install today still works (`compat.test.ts`); Claude plugin and Claude marketplace pass `claude plugin validate --strict`; Antigravity plugin passes `agy plugin validate --strict`, as the intake form wants; Claude Code and Codex install and update with their real CLIs (`install.test.ts`) |
+| Publish dry run | One step per client, as below: Claude Code, Codex, the ChatGPT and Codex directory upload zip, the Cursor Marketplace and Antigravity; then each platform's upload zip is built with `scripts/build-zips.sh` and uploaded as the run's `platform-zips` artifact |
+
+Make them required checks on `main` so a merge can't skip them. None are
+required today, so a PR with a failed check can still be merged.
+
+Each **Publish dry run** step rehearses the merge on GitHub itself for one
+client. It pushes a throwaway branch at `main`, installs from it the way users
+install from `main` today, moves the branch to this PR merged into `main`, and
+updates. Claude Code and Codex use their real CLIs and the README's commands.
+Cursor and Antigravity have no CLI that installs plugins, so their steps clone
+the branch from GitHub and follow their marketplace file to the package. The
+ChatGPT check zips Codex's package as a hand upload would, unpacks it, and
+checks OpenAI's rules (no symlinks, no lifecycle hooks, one MCP server, images
+under 5 MiB); the zip is deleted, never uploaded. A step fails if its client
+misses a change, loads a change under the same version (files it never reads
+may go), ends up on another version than `main` would publish, goes down a
+version, changes its MCP servers, or gets a manifest that isn't named `canva`,
+has no version, or lists a skill that is missing or misnamed. Each deletes its
+branch. A pull request from a fork can't push branches, so there the check is
+skipped. Run one client yourself with `node scripts/publish-dry-run.ts
+--repo <owner/name> --client <claude\|codex\|chatgpt\|cursor\|antigravity>`
 
 ## Tests
 
+The scripts are TypeScript, run as they are by Node 24 or later; `tsc` only
+checks their types.
+
 ```bash
-node --test scripts/check-packages.test.mjs
-node --test scripts/sync-skills.test.mjs
-node --test scripts/compare-skills.test.mjs
-node --test scripts/skill-references.test.mjs
-node --test scripts/compat.test.mjs     # compares with origin/main; set COMPAT_BASE to change it
-node --test scripts/install.test.mjs
+npm install && npx tsc              # type-check every script
+node --test test/check-packages.test.ts
+node --test test/sync-skills.test.ts
+node --test test/compare-skills.test.ts
+node --test test/skill-references.test.ts
+node --test test/marketplaces.test.ts
+node --test test/compat.test.ts     # compares with origin/main; set COMPAT_BASE to change it
+node --test test/install.test.ts
 ```
 
-- `check-packages.test.mjs` builds a small repo with this layout for each
+- `check-packages.test.ts` builds a small repo with this layout for each
   test, breaks one rule, and checks the check catches it.
-- `compare-skills.test.mjs` stands in for Claude, so it needs no key: copies
+- `compare-skills.test.ts` stands in for Claude, so it needs no key: copies
   that match need no review, Claude's verdict passes or fails a skill, one
   request holds every changed skill with each version of a file once, only
   changed skills are checked, recorded drift and missing
   skills, a failed review, and the fallback without a key.
-- `skill-references.test.mjs` checks that every skill a package's manifest
+- `skill-references.test.ts` checks that every skill a package's manifest
   lists, every other skill a skill hands off to, and every file a skill links
   to is in that client's own package, since an install only has its folder. It
   also checks every path in each client's manifest and marketplace entry, for
   all four clients: each exists, stays inside the package, and skills live in
   `skills/` with a `SKILL.md` named after its folder, none left unlisted.
-- `sync-skills.test.mjs` covers an edit made for one client, a new file or
+- `marketplaces.test.ts` checks each client's marketplace file against that
+  client's documented rules (kebab-case names, `owner.name`; for Codex
+  `interface.displayName`, a local `./` source, `policy` and `category`), that
+  all four use the same marketplace name, and that the `canva` entry points
+  inside `plugins/` at a package whose manifest has the same name and
+  description.
+- `sync-skills.test.ts` covers an edit made for one client, a new file or
   skill only some clients have, recorded and stale drift, and `--write`.
-- `compat.test.mjs` works out what each install route hands a client, on the
+- `compat.test.ts` works out what each install route hands a client, on the
   base branch and on this one: the Claude marketplace and directory, the Codex
   marketplace, the Cursor Marketplace, Cursor opening this repo or the plugin
   folder, and the Antigravity marketplace. A route's paths, marketplace and
@@ -230,13 +261,13 @@ node --test scripts/install.test.mjs
   version (Cursor's project folders follow the Cursor package's), and the
   version may never drop below the highest one that client can read today. It
   also checks every path the READMEs mention exists.
-- `install.test.mjs` serves a copy of this branch as a git repo over HTTP and
+- `install.test.ts` serves a copy of this branch as a git repo over HTTP and
   runs the README's install and update commands with the real Claude Code and
   Codex CLIs, in throwaway homes. It checks that each client gets exactly its
   own package, that a version bump for one client reaches only that client,
   what happens without a bump, and that installs made from the base branch
   update to exactly this branch's packages and versions, never going down.
-  Whether a version had to go up is `check-packages.mjs`'s job, so a release
+  Whether a version had to go up is `check-packages.ts`'s job, so a release
   for one client, or a docs-only change, passes. One test is pinned to the
   split itself: from `main` just before it to the commit that made it, Claude
   keeps 1.3.0 and every file, and Codex goes up with every skill file the same,

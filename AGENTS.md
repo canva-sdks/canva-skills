@@ -35,12 +35,13 @@ were asked to change, and don't change the other copies without asking.
    > Claude release.
 
 5. On yes, make the change in each copy, adapted where the client differs. If
-   the copies matched before, `node scripts/sync-skills.mjs --write --from <client>`
+   the copies matched before, `node scripts/sync-skills.ts --write --from <client>`
    copies it to every client at once, Claude's package included. Unless this
    is a Claude release, undo it there with `git checkout -- plugins/canva` and
    record Claude's copy as `different` until Claude's next release.
 6. A client the user leaves out, whose copy now gives users different features
-   from the others, needs a `skill-drift.json` entry with the reason:
+   from the others, needs a `skill-drift.json` entry with the reason. Ask before
+   adding one:
 
    ```json
    { "client": "codex", "file": "canva-thumbnail-maker/SKILL.md", "reason": "<what Codex users get differently, and why>" }
@@ -59,18 +60,23 @@ to change before you make them.
 
 ## Rules
 
-- **Claude's package is a Claude release.** Merging any change to
-  `plugins/canva/` or `.claude-plugin/` releases Claude. Leave both alone
-  unless the change is a Claude release, and note Claude fixes that can wait
-  in PUBLISHING.md for its next release. Don't edit the old manifests left in
-  `plugins/canva/` (`.codex-plugin/`, `.cursor-plugin/`, `.cursor/`,
-  `plugin.json`, `mcp_config.json`): no client reads them.
+- **What Claude loads is a Claude release.** Merging a change to Claude's
+  manifest, `.mcp.json` or skills in `plugins/canva/`, or to `.claude-plugin/`,
+  releases Claude. Leave them alone unless the change is a Claude release, and
+  note Claude fixes that can wait in PUBLISHING.md for its next release. Its
+  README and `inactive-skills/` can change without one.
 - **Bump only the clients whose loaded files changed.** That means the
   manifest, the files it points to, the skills it loads, and the MCP config.
   READMEs and drafts don't count. A patch bump is enough. Don't bump a client
   to match another; versions are per client.
 - **A skill's folder name is its name.** `name:` in its `SKILL.md`
   frontmatter must match the folder.
+- **Skills stay the same for every client.** Make the copies match before you
+  reach for `skill-drift.json`, and add an entry only when a client can't take
+  the change and the user agrees. Recorded today: Antigravity's
+  `canva-social-media-campaign` keeps its narrative video steps in
+  `references/narrative-video.md`, because Antigravity reads only the first
+  24,000 bytes of a `SKILL.md` body.
 - **Every difference between copies needs a reason.** A copy may be worded for
   its client (its tools, commands and UI, or a step it does another way)
   without a record. A copy that gives users different features needs a
@@ -82,7 +88,7 @@ to change before you make them.
 ### Bring a copy back in line
 
 Copy another client's version over it, for example
-`node scripts/sync-skills.mjs --write --from cursor`, or edit it by hand. Delete
+`node scripts/sync-skills.ts --write --from cursor`, or edit it by hand. Delete
 its `different` entry: the checks fail while an entry names a copy that
 matches again. Bump that client.
 
@@ -121,19 +127,22 @@ that mentions it. Bump every client that ships it.
 ## Before you finish
 
 ```bash
-node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs scripts/skill-references.test.mjs
-node scripts/sync-skills.mjs
-node scripts/check-packages.mjs --base origin/main
+npx tsc && node --test test/check-packages.test.ts test/sync-skills.test.ts test/compare-skills.test.ts test/skill-references.test.ts test/marketplaces.test.ts
+node scripts/sync-skills.ts
+node scripts/check-packages.ts --base origin/main
 ```
 
-- `sync-skills.mjs` passes when every copy matches or is recorded. CI also
-  runs `compare-skills.mjs`, which reviews the copies that differ, for every
+- `sync-skills.ts` passes when every copy matches or is recorded. CI also
+  runs `compare-skills.ts`, which reviews the copies that differ, for every
   skill the PR touches, and passes copies that offer the same features however
   they're worded.
-- `check-packages.mjs` prints what the change releases to each client. It
-  fails when a changed client has no new version.
-- `skill-references.test.mjs` checks every manifest and marketplace path, every
+- `check-packages.ts` prints what the change releases to each client. It
+  fails when a changed client has no new version; in CI that step is
+  [optional], so it's reported but doesn't fail the check.
+- `skill-references.test.ts` checks every manifest and marketplace path, every
   skill a skill hands off to, and every file a skill links to.
+- `marketplaces.test.ts` checks each marketplace file against its client's
+  rules, and that all four agree with each other and with their manifests.
 
 | The check says | Do this |
 | --- | --- |

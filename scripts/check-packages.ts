@@ -2,13 +2,13 @@
 // Checks each client's plugin package, and that a client's version goes up
 // whenever what it ships changes.
 //
-//   node scripts/check-packages.mjs                 # check the working tree
-//   node scripts/check-packages.mjs --base main     # also compare with main
+//   node scripts/check-packages.ts                 # check the working tree
+//   node scripts/check-packages.ts --base main     # also compare with main
 //
 // No dependencies, so it runs anywhere Node 18+ and git do.
 
 import { execFileSync } from 'node:child_process';
-import { CLIENTS, compareVersions, gitRef, loadClient, workingTree } from './packages.mjs';
+import { CLIENTS, compareVersions, gitRef, loadClient, workingTree } from './packages.ts';
 
 const args = process.argv.slice(2);
 const baseIdx = args.indexOf('--base');
@@ -18,8 +18,8 @@ if (baseIdx >= 0 && !baseRef) {
   process.exit(2);
 }
 
-const errors = [];
-const fail = (client, message) => errors.push(`${client}: ${message}`);
+const errors: string[] = [];
+const fail = (client: string, message: string) => errors.push(`${client}: ${message}`);
 
 const head = workingTree();
 // A missing base would make every client look new and pass.
@@ -32,8 +32,8 @@ if (baseRef) {
   }
 }
 const base = baseRef ? gitRef(baseRef) : undefined;
-const rows = [];
-const packages = new Map();
+const rows: string[][] = [];
+const packages = new Map<string, string>();
 
 for (const client of CLIENTS) {
   const now = loadClient(head, client, message => fail(client.id, message));
@@ -101,7 +101,7 @@ for (const client of CLIENTS) {
 
 const header = ['client', 'package', 'version', 'skills', base ? `vs ${base.label}` : 'change'];
 const widths = header.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
-const line = r => r.map((c, i) => c.padEnd(widths[i])).join('  ');
+const line = (r: string[]) => r.map((c, i) => c.padEnd(widths[i])).join('  ');
 console.log(line(header));
 for (const r of rows) console.log(line(r));
 

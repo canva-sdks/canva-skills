@@ -31,9 +31,8 @@ to be there (see [PUBLISHING.md](PUBLISHING.md#keeping-skills-in-sync)):
 | Antigravity | `plugins/canva-antigravity/` | `plugin.json` |
 
 Claude keeps the `plugins/canva/` path because the Claude directory reads its
-manifest from there. Claude's package is unchanged from before the split, so it
-still holds the other hosts' old manifests; no host reads them now, and they can
-go in Claude's next release. Every package installs under the plugin name `canva`.
+manifest from there. What Claude loads from it is unchanged by the split. Every
+package installs under the plugin name `canva`.
 
 Each package has its own version, so a change can be released to one host
 without the others. See [PUBLISHING.md](PUBLISHING.md) for why and how.
@@ -56,8 +55,7 @@ Each host entrypoint folder has a small README with setup notes for that host.
 
 ## Active Plugin Skills
 
-These skills are in every host's package, except that Antigravity's leaves out
-`canva-agent-guide` and `canva-template-autofill-setup`.
+These skills are in every host's package.
 
 ### canva-resize-for-social-media
 
@@ -359,14 +357,17 @@ canva-skills/
 ├── LICENSE
 ├── README.md
 ├── PUBLISHING.md                         # Releasing to each client, and why
-├── scripts/check-packages.mjs            # Package and version check, run in CI
-├── scripts/compare-skills.mjs            # Claude reviews skill copies that differ, run in CI
-├── scripts/sync-skills.mjs               # Copies a skill change to every host
+├── scripts/check-packages.ts            # Package and version check, run in CI
+├── scripts/compare-skills.ts            # Claude reviews skill copies that differ, run in CI
+├── scripts/sync-skills.ts               # Copies a skill change to every host
 ├── skill-drift.json                      # Where a host's skills are meant to differ, and why
-├── scripts/publish-dry-run.mjs           # Rehearses a merge on GitHub for every client
-├── scripts/packages.mjs                  # What each client ships, shared with the tests
-├── scripts/*.test.mjs                    # Check tests, install-route compat tests, and real-CLI install tests
-├── scripts/git-http-server.mjs           # Serves a repo over HTTP git for the install tests
+├── scripts/publish-dry-run.ts           # Rehearses a merge on GitHub for every client
+├── scripts/packages.ts                  # What each client ships, shared with the tests
+├── test/                             # Script tests; outside plugins/, so never packaged
+│   ├── *.test.ts                     # Check tests, install-route compat tests, and real-CLI install tests
+│   ├── test-repo.ts                  # Builds small fixture repos for the tests
+│   └── git-http-server.ts            # Serves a repo over HTTP git for the install tests
+├── package.json, tsconfig.json       # TypeScript and the SDK, for the type check and the skill review
 ├── .github/workflows/check-packages.yml
 ├── .agents/plugins/                      # Codex marketplace entrypoint
 │   ├── README.md
@@ -415,8 +416,8 @@ To add a new skill:
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
 4. Register it in the manifests that list skills: `plugins/canva/.claude-plugin/plugin.json` and `plugins/canva-antigravity/plugin.json`. Codex and Cursor pick up everything in their `skills/` folder
-5. Make the change in one client's package, then run `node scripts/sync-skills.mjs --write --from <client>` to copy it to every host. Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
-6. Bump the `version` in the manifest of every host whose package changed, then run `node scripts/check-packages.mjs --base origin/main`
+5. Make the change in one client's package, then run `node scripts/sync-skills.ts --write --from <client>` to copy it to every host. Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
+6. Bump the `version` in the manifest of every host whose package changed, then run `node scripts/check-packages.ts --base origin/main`
 7. Update this README with the new skill
 
 ## License

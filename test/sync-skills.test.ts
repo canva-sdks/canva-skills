@@ -1,16 +1,16 @@
-// Tests for sync-skills.mjs, on the same small repo as check-packages.test.mjs.
+// Tests for sync-skills.ts, on the same small repo as check-packages.test.ts.
 //
-//   node --test scripts/sync-skills.test.mjs
+//   node --test test/sync-skills.test.ts
 
 import { existsSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeRepo as makeFixture, skill } from './test-repo.mjs';
+import { makeRepo as makeFixture, skill } from './test-repo.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, 'sync-skills.mjs');
+const script = join(here, '../scripts/sync-skills.ts');
 const makeRepo = () => {
   const repo = makeFixture(script);
   repo.write('skill-drift.json', { missing: [{ client: 'antigravity', skill: 'canva-b', reason: 'Not for Antigravity.' }], different: [] });

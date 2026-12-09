@@ -5,23 +5,35 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
+import type { Json } from '../scripts/packages.ts';
 
-const dirs = [];
+const dirs: string[] = [];
 after(() => dirs.forEach(dir => rmSync(dir, { recursive: true, force: true })));
 
-export function tempDir(prefix) {
+export function tempDir(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   dirs.push(dir);
   return dir;
 }
 
-export const skill = (name, body = 'Do the thing.') => `---\nname: ${name}\ndescription: Test skill.\n---\n\n${body}\n`;
+export const skill = (name: string, body = 'Do the thing.'): string => `---\nname: ${name}\ndescription: Test skill.\n---\n\n${body}\n`;
 export const mcp = JSON.stringify({ mcpServers: { canva: { type: 'http', url: 'https://mcp.canva.com/mcp' } } });
 
+export interface Repo {
+  dir: string;
+  write(path: string, content: string | Json): void;
+  read(path: string): string;
+  json(path: string, change: (value: Json) => void): void;
+  git(...args: string[]): string;
+  commit(message?: string): void;
+  run(args?: string[], env?: NodeJS.ProcessEnv): { code: number | null; out: string; row: (id: string) => string | undefined };
+  check(...args: string[]): ReturnType<Repo['run']>;
+}
+
 // `script` is what repo.run() runs, with the repo as its working directory.
-export function makeRepo(script) {
+export function makeRepo(script: string): Repo {
   const dir = tempDir('canva-skills-');
-  const repo = {
+  const repo: Repo = {
     dir,
     write(path, content) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -45,7 +57,7 @@ export function makeRepo(script) {
     check: (...args) => repo.run(args),
   };
 
-  const market = source => ({ name: 'canva-skills', plugins: [{ name: 'canva', source }] });
+  const market = (source: string | Json) => ({ name: 'canva-skills', plugins: [{ name: 'canva', source }] });
   repo.write('.claude-plugin/marketplace.json', market('./plugins/canva'));
   repo.write('.agents/plugins/marketplace.json', market({ source: 'local', path: './plugins/canva-codex' }));
   repo.write('.cursor-plugin/marketplace.json', market('./plugins/canva-cursor'));
