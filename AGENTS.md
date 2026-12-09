@@ -47,7 +47,17 @@ Check every tracked JSON file parses:
 for f in $(git ls-files '*.json'); do jq empty "$f" || echo "INVALID $f"; done
 ```
 
-Validate the Claude plugin and marketplace manifests:
+Run the validator for each host whose manifest lists the skill you changed.
+Claude and Antigravity list skills by name, so a skill can be in one and not
+the other. Codex and Cursor load every folder under `plugins/canva/skills/`
+and have no validator here. To see which manifests list a skill:
+
+```bash
+grep -l 'skills/canva-<name>"' plugins/canva/.claude-plugin/plugin.json plugins/canva/plugin.json
+```
+
+If `plugins/canva/.claude-plugin/plugin.json` lists it, or you changed a
+Claude manifest, run both:
 
 ```bash
 claude plugin validate ./plugins/canva
@@ -56,6 +66,15 @@ claude plugin validate ./plugins/canva
 ```bash
 claude plugin validate .
 ```
+
+If `plugins/canva/plugin.json` lists it, or you changed an Antigravity
+manifest, run the Antigravity CLI:
+
+```bash
+agy plugin validate --strict ./plugins/canva
+```
+
+If a validator is not installed, say which one you skipped.
 
 Check that every active skill is in both manifests that list skills, and that
 each folder matches its `name`:
