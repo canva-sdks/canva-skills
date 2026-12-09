@@ -119,7 +119,7 @@ export async function compare({ tree = workingTree(), judge = claudeJudge, base 
   const changed = changedSkills(base, packages);
   const pending = reviews(differing.filter(d => !changed || changed.has(d.skill)));
   if (pending.length > MAX_REVIEWS) {
-    errors.push(`${pending.length} skills have copies that differ, more than the ${MAX_REVIEWS} a run reviews. Copy shared changes with sync-skills.mjs --write --from <client>, record intended drift in ${DRIFT_FILE}, or split the change.`);
+    errors.push(`${pending.length} skills have copies that differ, more than the ${MAX_REVIEWS} a run reviews. Copy a change to the other clients with sync-skills.mjs --write --from <client>, record intended drift in ${DRIFT_FILE}, or split the change.`);
     return { errors, results: [], packages };
   }
   let verdicts = [];
