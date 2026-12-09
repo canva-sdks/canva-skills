@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempDir } from './test-repo.mjs';
-import { compareVersions } from './packages.mjs';
+import { CLIENTS, compareVersions, gitRef, loadClient } from './packages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -201,10 +201,17 @@ test('without a bump, Claude users never get a change and Codex users get it una
 const BASE = process.env.COMPAT_BASE ?? 'origin/main';
 
 // What a client should hold once main is at HEAD: its package's version and files.
-function assertHasHead(w, client, got) {
+function assertHasHead(w, client, got, kept = false) {
   assert.equal(got.version, version(w, client), `${client} is on this branch's version`);
-  assert.deepEqual(got.files(), w.packageFiles(PACKAGES[client]), `${client} has exactly this branch's package`);
-  for (const file of got.files().filter(f => !got.isLink(f))) {
+  let head = w.packageFiles(PACKAGES[client]);
+  let files = got.files();
+  // A client that keeps its version keeps its cache, so only the files it loads must match.
+  if (kept) {
+    const { ships } = loadClient(gitRef('HEAD'), CLIENTS.find(c => c.id === client));
+    [head, files] = [head.filter(ships), files.filter(ships)];
+  }
+  assert.deepEqual(files, head, `${client} has exactly this branch's package`);
+  for (const file of files.filter(f => !got.isLink(f))) {
     assert.equal(got.read(file), readFileSync(join(w.work, PACKAGES[client], file), 'utf8'), `${client} ${file}`);
   }
 }
@@ -219,7 +226,7 @@ test(`users who installed from ${BASE} update to this branch's packages`, { skip
   for (const client of ['claude', 'codex']) {
     const got = w.installed(client);
     assert.ok(compareVersions(got.version, before[client]) >= 0, `${client} ${before[client]} -> ${got.version} never goes down`);
-    assertHasHead(w, client, got);
+    assertHasHead(w, client, got, got.version === before[client]);
   }
 });
 

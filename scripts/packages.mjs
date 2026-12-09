@@ -146,7 +146,7 @@ export function loadClient(tree, client, report = () => {}) {
     hash.update('\0');
   }
 
-  return { dir, manifestPath, manifest, entry, skills, skillDirs, hash: hash.digest('hex') };
+  return { dir, manifestPath, manifest, entry, skills, skillDirs, ships, hash: hash.digest('hex') };
 }
 
 export function compareVersions(a, b) {
