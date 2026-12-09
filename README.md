@@ -221,9 +221,9 @@ Check a Canva design against a brand kit and report where it diverges.
 
 ## Inactive Skills
 
-The repo also keeps additional skill work under
-`plugins/canva/inactive-skills/`. These are not registered by any plugin host:
-no manifest lists them and no `skills/` folder holds them.
+Skill drafts live in `plugins/canva/inactive-skills/`, the only package with
+that folder. No client registers them: no manifest lists them and no `skills/`
+folder holds them.
 
 - `branded-presentation`
 - `classroom-helper`
@@ -390,7 +390,7 @@ canva-skills/
     │   ├── .claude-plugin/plugin.json
     │   ├── .mcp.json
     │   ├── skills/
-    │   └── inactive-skills/              # Kept in repo, not registered by plugin hosts
+    │   └── inactive-skills/              # Skill drafts; no client registers them
     ├── canva-codex/                      # Codex
     │   ├── .codex-plugin/plugin.json
     │   ├── .mcp.json
@@ -411,7 +411,7 @@ canva-skills/
 
 To add a new skill:
 
-1. Create a new directory under `plugins/canva/inactive-skills/` while drafting. To ship it, copy it into the `skills/` folder of each host's package that should have it
+1. Draft it in `plugins/canva/inactive-skills/<name>/`; only Claude's package keeps that folder. To ship it, copy it into the `skills/` folder of each client's package that should have it
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
 4. Register it in the manifests that list skills: `plugins/canva/.claude-plugin/plugin.json` and `plugins/canva-antigravity/plugin.json`. Codex and Cursor pick up everything in their `skills/` folder
