@@ -57,8 +57,9 @@ No client registers them.
    only that client's package and record it in `skill-drift.json` (see
    [Keeping skills in sync](#keeping-skills-in-sync)).
 2. **Bump the version of every client whose package changed**, in that
-   client's manifest. Any shipped file counts: skills, their references, the
-   MCP config, the manifest. Leave the other clients alone.
+   client's manifest. Only what the client loads counts: its manifest, the
+   files the manifest points to, its skills and their references, and its MCP
+   config. READMEs and drafts don't. Leave the other clients alone.
 3. **Run the check:**
 
    ```bash
@@ -143,8 +144,10 @@ It checks that:
 - compared with the base branch, a client whose package changed has a higher
   version, and no client's version goes down
 
-It compares what each client ships rather than file paths, so moving a package
-doesn't count as a change.
+It compares what each client loads rather than file paths, so moving a package
+or dropping files the client never reads doesn't count as a change. Each
+client's `loads` in `scripts/packages.mjs` lists the files it reads by
+convention; add to it when a client starts reading another one.
 
 ## Why a changed package needs a new version
 
@@ -212,7 +215,10 @@ node --test scripts/install.test.mjs
   skills, a failed review, and the fallback without a key.
 - `skill-references.test.mjs` checks that every skill a package's manifest
   lists, every other skill a skill hands off to, and every file a skill links
-  to is in that client's own package, since an install only has its folder.
+  to is in that client's own package, since an install only has its folder. It
+  also checks every path in each client's manifest and marketplace entry, for
+  all four clients: each exists, stays inside the package, and skills live in
+  `skills/` with a `SKILL.md` named after its folder, none left unlisted.
 - `sync-skills.test.mjs` covers an edit made for one client, a new file or
   skill only some clients have, recorded and stale drift, and `--write`.
 - `compat.test.mjs` works out what each install route hands a client, on the

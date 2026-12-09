@@ -13,12 +13,46 @@ import { makeRepo, skill } from './test-repo.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const LINK = /(?:\]\(|`)((?:\.{1,2}\/)*(?:references|scripts|assets|templates|examples)\/[^)`\s#<>]+)/g;
+const isPath = v => typeof v === 'string' && !/\s|:\/\//.test(v) && (v.startsWith('.') || v.includes('/'));
+const strings = v => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
+const exists = (tree, path) => tree.read(path) !== undefined || tree.list(path).length > 0;
+
+// Every path a marketplace entry or manifest gives must exist, and a manifest's
+// paths must stay inside its package.
+function manifestPaths(tree, client, pkg) {
+  const problems = [];
+  for (const path of strings(pkg.entry).filter(isPath)) {
+    if (!exists(tree, posix.normalize(path))) problems.push(`${client.marketplace} points to ${path}, which doesn't exist`);
+  }
+  for (const path of strings(pkg.manifest).filter(isPath)) {
+    const full = posix.normalize(posix.join(pkg.dir, path)).replace(/\/$/, '');
+    if (!`${full}/`.startsWith(`${pkg.dir}/`)) problems.push(`${pkg.manifestPath} points to ${path}, outside ${pkg.dir}`);
+    else if (!exists(tree, full)) problems.push(`${pkg.manifestPath} points to ${path}, which isn't in ${pkg.dir}`);
+  }
+  const listed = Array.isArray(pkg.manifest.skills) ? pkg.manifest.skills : [pkg.manifest.skills ?? './skills/'];
+  for (const path of listed.filter(p => typeof p === 'string')) {
+    const full = posix.normalize(posix.join(pkg.dir, path)).replace(/\/$/, '');
+    const ok = Array.isArray(pkg.manifest.skills) ? posix.dirname(full) === `${pkg.dir}/skills` : full === `${pkg.dir}/skills`;
+    if (!ok) problems.push(`${pkg.manifestPath} lists skills at ${path}; skills live in ${pkg.dir}/skills/`);
+  }
+  for (const name of pkg.skillDirs.filter(s => !pkg.skills.includes(s))) {
+    problems.push(`${pkg.dir}/skills/${name} isn't in ${pkg.manifestPath}, so ${client.name} never loads it`);
+  }
+  for (const name of pkg.skillDirs) {
+    const text = tree.read(`${pkg.dir}/skills/${name}/SKILL.md`)?.toString();
+    const declared = text?.match(/^name:\s*["']?([^"'\n]+?)["']?\s*$/m)?.[1];
+    if (text === undefined) problems.push(`${pkg.dir}/skills/${name} has no SKILL.md`);
+    else if (declared !== name) problems.push(`${pkg.dir}/skills/${name}/SKILL.md is named ${declared ?? 'nothing'}, not ${name}`);
+  }
+  return problems;
+}
 
 export function unreachable(tree) {
   const problems = [];
   const packages = CLIENTS.map(client => ({ client, pkg: loadClient(tree, client, m => problems.push(`${client.name}: ${m}`)) })).filter(p => p.pkg);
   const known = new Set(packages.flatMap(p => p.pkg.skillDirs));
   for (const { client, pkg } of packages) {
+    problems.push(...manifestPaths(tree, client, pkg));
     const files = tree.list(`${pkg.dir}/skills`);
     const has = path => files.some(f => f === path || f.startsWith(`${path}/`));
     for (const name of pkg.skills.filter(s => !pkg.skillDirs.includes(s))) {
@@ -76,4 +110,23 @@ test('a manifest that lists a skill the package doesn\'t have fails', () => {
   const repo = makeRepo(join(here, 'sync-skills.mjs'));
   repo.json('plugins/canva/.claude-plugin/plugin.json', m => m.skills.push('./skills/canva-gone'));
   assert.match(inRepo(repo.dir, () => unreachable(workingTree())).join('\n'), /canva-gone/);
+});
+
+test('every path in every client\'s manifest and marketplace entry is checked', () => {
+  const cases = [
+    [r => r.json('plugins/canva-cursor/.cursor-plugin/plugin.json', m => { m.skills = './skill/'; }), /plugin\.json lists skills at \.\/skill\//],
+    [r => r.json('plugins/canva-codex/.codex-plugin/plugin.json', m => { m.mcpServers = './mcp.json'; }), /canva-codex\/\.codex-plugin\/plugin\.json points to \.\/mcp\.json, which isn't in/],
+    [r => r.json('plugins/canva-antigravity/plugin.json', m => { m.logo = 'assets/logo.svg'; }), /points to assets\/logo\.svg/],
+    [r => r.json('plugins/canva-antigravity/plugin.json', m => { m.skills = ['../canva/skills/canva-a']; }), /outside plugins\/canva-antigravity/],
+    [r => r.json('plugins/canva/.claude-plugin/plugin.json', m => { m.skills = ['./skills/canva-a']; }), /canva-b isn't in plugins\/canva\/\.claude-plugin\/plugin\.json, so Claude never loads it/],
+    [r => r.write('plugins/canva-codex/skills/canva-b/SKILL.md', skill('canva-c')), /canva-b\/SKILL\.md is named canva-c, not canva-b/],
+    [r => r.write('plugins/canva-cursor/skills/canva-z/notes.md', 'x\n'), /canva-cursor\/skills\/canva-z has no SKILL\.md/],
+    [r => r.json('.agents/plugins/marketplace.json', m => { m.plugins[0].logo = './assets/missing.svg'; }), /\.agents\/plugins\/marketplace\.json points to \.\/assets\/missing\.svg/],
+  ];
+  for (const [change, expected] of cases) {
+    const repo = makeRepo(join(here, 'sync-skills.mjs'));
+    assert.deepEqual(inRepo(repo.dir, () => unreachable(workingTree())), []);
+    change(repo);
+    assert.match(inRepo(repo.dir, () => unreachable(workingTree())).join('\n'), expected);
+  }
 });

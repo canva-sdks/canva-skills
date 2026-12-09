@@ -66,6 +66,21 @@ test('a change to any shipped file needs a bump, not just skills', () => {
   }
 });
 
+test('a file the manifest points to counts; one the client never loads does not', () => {
+  const repo = makeRepo();
+  repo.json('plugins/canva-antigravity/plugin.json', m => (m.logo = 'assets/logo.svg'));
+  repo.write('plugins/canva-antigravity/assets/logo.svg', '<svg/>');
+  repo.write('plugins/canva-codex/README.md', 'Codex notes.\n');
+  repo.write('plugins/canva-codex/inactive-skills/canva-draft/SKILL.md', 'draft\n');
+  repo.commit('more files');
+  repo.write('plugins/canva-antigravity/assets/logo.svg', '<svg width="1"/>');
+  repo.write('plugins/canva-codex/README.md', 'Other notes.\n');
+  repo.git('rm', '-rq', 'plugins/canva-codex/inactive-skills');
+  const r = repo.check('--base', 'HEAD');
+  assert.match(r.row('antigravity'), /changed, version NOT bumped/);
+  assert.match(r.row('codex'), /unchanged/, r.out);
+});
+
 test('a manifest edit other than the version needs a bump', () => {
   const repo = makeRepo();
   repo.json(CODEX, m => (m.description = 'New words'));
