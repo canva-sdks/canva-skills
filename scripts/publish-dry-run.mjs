@@ -21,7 +21,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareVersions } from './packages.mjs';
+import { compareVersions, manifestPaths } from './packages.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -194,6 +194,12 @@ const registered = (manifest, files) =>
     ? manifest.skills.map(s => s.replace(/^\.\//, '').replace(/\/$/, ''))
     : [...new Set(Object.keys(files).filter(f => f.startsWith('skills/')).map(f => `skills/${f.split('/')[1]}`))];
 
+// What the client reads of an install. Files it never reads may come and go under one version.
+const loaded = (got, client) => {
+  const keep = [client.manifest, client.mcp, ...got.skills, ...manifestPaths(got.manifest)];
+  return Object.fromEntries(Object.entries(got.files).filter(([f]) => keep.some(p => f === p || f.startsWith(`${p}/`))));
+};
+
 // What a client would refuse or break on, read from what it installed.
 function invalid(got) {
   const problems = [];
@@ -240,13 +246,13 @@ try {
     const was = before[id];
     const now = installed(client);
     const want = published(client, head);
-    const changed = !sameContent(now.files, was.files);
+    const changed = !sameContent(loaded(now, client), loaded(was, client));
     const order = compareVersions(now.version, was.version);
     const problems = [...invalid(now), ...(client.rules?.(now) ?? [])];
     if (now.version !== want.version) problems.push(`has ${now.version}, but main would publish ${want.version}`);
     if (!sameContent(now.files, want.files)) problems.push(`its files differ from ${want.dir} after the merge`);
     if (order < 0) problems.push(`goes down from ${was.version}`);
-    if (changed && order === 0) problems.push(`gets different files under the same version ${now.version}`);
+    if (changed && order === 0) problems.push(`loads different files under the same version ${now.version}`);
     if (!changed && order === 0 && !sameContent(published(client, base).files, want.files)) {
       problems.push(`keeps ${now.version} and misses this change`);
     }

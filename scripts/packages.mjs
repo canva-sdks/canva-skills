@@ -92,6 +92,11 @@ export function readJson(tree, path, report) {
 
 const strings = v => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
 
+// The files a manifest points to, other than its skills.
+export const manifestPaths = manifest => Object.entries(manifest).filter(([k]) => k !== 'skills').flatMap(([, v]) => strings(v))
+  .filter(v => !/\s|:\/\//.test(v) && (v.startsWith('.') || v.includes('/')))
+  .map(v => posix.normalize(v).replace(/\/$/, ''));
+
 function packageDir(entry) {
   const source = typeof entry.source === 'string' ? entry.source : entry.source?.path;
   return source ? posix.normalize(source).replace(/^\.\//, '').replace(/\/$/, '') : undefined;
@@ -127,10 +132,7 @@ export function loadClient(tree, client, report = () => {}) {
   // Hash what the client loads by its path inside the package, so moving a
   // package or dropping files the client never reads isn't a change. The
   // manifest is hashed without its version, which is what a release changes.
-  const refs = Object.entries(manifest).filter(([k]) => k !== 'skills').flatMap(([, v]) => strings(v))
-    .filter(v => !/\s|:\/\//.test(v) && (v.startsWith('.') || v.includes('/')))
-    .map(v => posix.normalize(v).replace(/\/$/, ''));
-  const loads = [...client.loads, ...refs, ...skills.map(s => `skills/${s}`)];
+  const loads = [...client.loads, ...manifestPaths(manifest), ...skills.map(s => `skills/${s}`)];
   const ships = file => file === client.manifest || loads.some(p => file === p || file.startsWith(`${p}/`));
   const hash = createHash('sha256');
   for (const file of tree.list(dir).filter(ships).sort()) {
