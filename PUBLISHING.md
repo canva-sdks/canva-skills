@@ -100,7 +100,9 @@ npm install --no-save @anthropic-ai/sdk@1.18.0
 ANTHROPIC_API_KEY=... node scripts/compare-skills.mjs
 ```
 
-`skill-drift.json` records drift that is meant to be there, with a reason:
+`skill-drift.json` records drift that is meant to be there, with a reason. Keep
+it short: match the copies where you can, and record drift only when a client
+can't take the change.
 
 ```json
 {

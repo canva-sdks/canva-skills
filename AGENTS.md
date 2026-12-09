@@ -40,7 +40,8 @@ were asked to change, and don't change the other copies without asking.
    is a Claude release, undo it there with `git checkout -- plugins/canva` and
    record Claude's copy as `different` until Claude's next release.
 6. A client the user leaves out, whose copy now gives users different features
-   from the others, needs a `skill-drift.json` entry with the reason:
+   from the others, needs a `skill-drift.json` entry with the reason. Ask before
+   adding one:
 
    ```json
    { "client": "codex", "file": "canva-thumbnail-maker/SKILL.md", "reason": "<what Codex users get differently, and why>" }
@@ -70,6 +71,12 @@ to change before you make them.
   to match another; versions are per client.
 - **A skill's folder name is its name.** `name:` in its `SKILL.md`
   frontmatter must match the folder.
+- **Skills stay the same for every client.** Make the copies match before you
+  reach for `skill-drift.json`, and add an entry only when a client can't take
+  the change and the user agrees. Recorded today: Antigravity's
+  `canva-social-media-campaign` keeps its narrative video steps in
+  `references/narrative-video.md`, because Antigravity reads only the first
+  24,000 bytes of a `SKILL.md` body.
 - **Every difference between copies needs a reason.** A copy may be worded for
   its client (its tools, commands and UI, or a step it does another way)
   without a record. A copy that gives users different features needs a
