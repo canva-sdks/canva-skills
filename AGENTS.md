@@ -1,11 +1,25 @@
 # Working in this repo
 
-These notes are for changing this repository's skills. If you are only using
-Canva's skills, ignore them.
+These notes are for coding agents changing this repository's skills. If you
+are only using Canva's skills, ignore them. `CLAUDE.md` imports this file; keep
+shared guidance here, not there.
 
 Each AI client has its own package, with its own copy of every skill it ships,
 written for that client's tools. Nothing is shared: changing one client's copy
 changes only that client. [PUBLISHING.md](PUBLISHING.md) has the background.
+Whatever lands on `main` is what users install, so treat every merge as a
+release of the skill text.
+
+Read these first:
+
+- [README.md](README.md): what the repo is, the active and inactive skills,
+  and install steps.
+- Section 6 of `canva-agent-guide`, in any client's copy (for example
+  [Claude's](plugins/canva/skills/canva-agent-guide/SKILL.md)): how to write
+  or change a skill, with a template and a checklist.
+- The `README.md` in a client's marketplace folder (`.claude-plugin/`,
+  `.agents/plugins/`, `.cursor-plugin/`, `.antigravity-plugin/`, `.cursor/`)
+  before changing that client's files.
 
 ## Layout
 
@@ -81,6 +95,15 @@ to change before you make them.
   its client (its tools, commands and UI, or a step it does another way)
   without a record. A copy that gives users different features needs a
   `skill-drift.json` entry, or the change is drift.
+- **Keep `[skill:<name>]` tags.** Skills that require this `user_intent`
+  prefix must keep it on every Canva tool call, including repeat and repair
+  calls. Don't put the user's raw prompt in `user_intent`.
+- **Shared reference files stay identical.** `references/publish-links.md` is
+  in four skills in every package. Change all of them together: the checks
+  compare one file across clients, not across skills.
+- **Keep symlinks intact.** `.cursor/skills` and
+  `plugins/canva-cursor/.cursor/skills` link to Cursor's `skills/` folder.
+  Don't replace them with copies.
 - **Drafts go in `plugins/canva/inactive-skills/`.** No client loads them.
 
 ## Other changes
@@ -153,3 +176,27 @@ node scripts/check-packages.ts --base origin/main
 | `hands off to <skill>, which <Client> doesn't ship` | Ship that skill to the client, or reword the hand-off |
 | `links to <path>, which isn't in its package` | Copy the file into that client's skill, or drop the link |
 | `has drifted in <clients>` | Make the copies offer the same features, or record why one differs |
+
+Run the client's validator when you change its package. CI runs all three:
+
+```bash
+claude plugin validate --strict plugins/canva
+claude plugin validate --strict .
+agy plugin validate --strict plugins/canva-antigravity
+```
+
+If a validator isn't installed, say which one you skipped. Load a package to
+try a skill end to end, for example `claude --plugin-dir ./plugins/canva`.
+
+These checks cover structure only. Whether a skill works needs a real run
+against the Canva MCP server with a signed-in Canva account; say so when you
+haven't done that run.
+
+## Git and pull requests
+
+- Branch from `main`; changes land through pull requests on
+  `canva-sdks/canva-skills`.
+- Keep each PR to one skill or one concern. Commit subjects are plain
+  imperative sentences describing the outcome, for example
+  "Tag every campaign skill Canva call and keep prompts out of user_intent".
+- When a PR changes what a skill does, update its README entry in the same PR.
