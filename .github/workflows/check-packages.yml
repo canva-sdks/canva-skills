@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -30,8 +32,10 @@ jobs:
       - name: Install the Anthropic SDK
         run: npm install --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/sdk@1.18.0
 
-      - name: Compare every client's skills with Claude's
+      - name: Compare the copies of each changed skill across clients
         env:
+          # Only skills changed since this are checked.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
           # Not passed to pull requests from forks; the script then compares word for word.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}

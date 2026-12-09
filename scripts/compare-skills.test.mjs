@@ -29,11 +29,16 @@ async function compareIn(repo, judge) {
   }
 }
 
-const verdict = (v, summary = 'Summary.') => async () => ({ verdict: v, summary, differences: [] });
+// A stand-in for Claude: the same verdict for every skill in the request.
+const skillsIn = prompt => [...prompt.matchAll(/<skill name="([^"]+)"/g)].map(m => m[1]);
+const verdict = (v, summary = 'Summary.', differences = []) => async prompt => ({
+  skills: skillsIn(prompt).map(skill => ({ skill, verdict: v, summary, differences })),
+  usage: { input_tokens: 1200, output_tokens: 80 },
+});
 
 test('identical copies need no review', async () => {
   let calls = 0;
-  const { errors, results } = await compareIn(makeRepo(), async () => (calls++, verdict('drift')()));
+  const { errors, results } = await compareIn(makeRepo(), async p => (calls++, verdict('drift')(p)));
   assert.deepEqual(errors, []);
   assert.equal(results.length, 0);
   assert.equal(calls, 0);
@@ -47,24 +52,43 @@ test('an adaptation Claude calls the same substance passes', async () => {
   assert.equal(results.length, 1);
 });
 
-test('drift Claude finds fails, with its summary', async () => {
+test('drift Claude finds fails, naming the client out of line, not a base client', async () => {
   const repo = makeRepo();
   repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Do the thing. Never ask before saving.'));
-  const { errors } = await compareIn(repo, verdict('drift', 'Cursor drops the approval step.'));
+  const { errors } = await compareIn(repo, verdict('drift', 'Cursor drops the approval step.', [{ file: 'skills/canva-a/SKILL.md', clients: ['cursor'], kind: 'drift', what: 'No approval.' }]));
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /Cursor's canva-a has drifted from Claude's: Cursor drops the approval step\./);
+  assert.match(errors[0], /^canva-a has drifted in Cursor: Cursor drops the approval step\. Copy the right version with sync-skills\.mjs --write --from <client>/);
 });
 
-test('the prompt holds both copies of each differing file, and one review per client and skill', async () => {
+test('every changed skill goes to Claude in one request, each version of a file once', async () => {
   const repo = makeRepo();
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex wording.'));
   repo.write('plugins/canva-codex/skills/canva-a/references/extra.md', 'Codex only.\n');
+  repo.write('plugins/canva-cursor/skills/canva-b/SKILL.md', skill('canva-b', 'Cursor wording.'));
   const prompts = [];
-  await compareIn(repo, async p => (prompts.push(p), verdict('same_substance')()));
+  const { usage } = await compareIn(repo, async p => (prompts.push(p), verdict('same_substance')(p)));
   assert.equal(prompts.length, 1);
-  assert.match(prompts[0], /<file path="skills\/canva-a\/SKILL\.md" copy="reference">[\s\S]*Do the thing\./);
-  assert.match(prompts[0], /<file path="skills\/canva-a\/SKILL\.md" copy="codex">[\s\S]*Codex wording\./);
-  assert.match(prompts[0], /<file path="skills\/canva-a\/references\/extra\.md" copy="reference">\n\(absent\)/);
+  assert.deepEqual(skillsIn(prompts[0]), ['canva-a', 'canva-b']);
+  assert.match(prompts[0], /<file path="skills\/canva-a\/SKILL\.md" clients="claude, cursor, antigravity">[\s\S]*Do the thing\./);
+  assert.match(prompts[0], /<file path="skills\/canva-a\/SKILL\.md" clients="codex">[\s\S]*Codex wording\./);
+  assert.match(prompts[0], /<file path="skills\/canva-a\/references\/extra\.md" clients="claude, cursor, antigravity">\n\(absent\)/);
+  assert.deepEqual(usage, { input_tokens: 1200, output_tokens: 80 });
+});
+
+test('only skills changed since the base are checked', async () => {
+  const repo = makeRepo();
+  repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Old drift.'));
+  repo.commit('drift already on main');
+  repo.write('plugins/canva-cursor/skills/canva-b/SKILL.md', skill('canva-b', 'Changed here.'));
+  const prompts = [];
+  const cwd = process.cwd();
+  process.chdir(repo.dir);
+  try {
+    await compare({ tree: workingTree(), judge: async p => (prompts.push(p), verdict('same_substance')(p)), base: 'HEAD' });
+  } finally {
+    process.chdir(cwd);
+  }
+  assert.deepEqual(skillsIn(prompts[0]), ['canva-b']);
 });
 
 test('recorded drift is not sent for review', async () => {
@@ -72,7 +96,7 @@ test('recorded drift is not sent for review', async () => {
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex only.'));
   repo.json('skill-drift.json', d => d.different.push({ client: 'codex', file: 'canva-a', reason: 'Codex has its own flow.' }));
   let calls = 0;
-  const { errors } = await compareIn(repo, async () => (calls++, verdict('drift')()));
+  const { errors } = await compareIn(repo, async p => (calls++, verdict('drift')(p)));
   assert.deepEqual(errors, []);
   assert.equal(calls, 0);
 });
@@ -81,7 +105,7 @@ test('a review that fails, fails the check', async () => {
   const repo = makeRepo();
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex.'));
   const { errors } = await compareIn(repo, async () => { throw new Error('Claude declined to review it'); });
-  assert.match(errors[0], /Codex's canva-a differs from Claude's and couldn't be reviewed: Claude declined/);
+  assert.match(errors[0], /canva-a's copies differ and couldn't be reviewed: Claude declined/);
 });
 
 test('a missing skill still needs a record; Claude can\'t excuse it', async () => {
@@ -91,25 +115,25 @@ test('a missing skill still needs a record; Claude can\'t excuse it', async () =
   assert.match(errors.join('\n'), /Antigravity doesn't ship canva-b/);
 });
 
-test('more differing copies than a run reviews fails without calling Claude', async () => {
+test('more differing skills than a run reviews fails without calling Claude', async () => {
   const repo = makeRepo();
   for (let i = 0; i <= MAX_REVIEWS; i++) {
     for (const pkg of ['canva', 'canva-codex', 'canva-cursor', 'canva-antigravity']) repo.write(`plugins/${pkg}/skills/canva-s${i}/SKILL.md`, skill(`canva-s${i}`));
     repo.write(`plugins/canva-codex/skills/canva-s${i}/SKILL.md`, skill(`canva-s${i}`, 'Codex.'));
   }
   let calls = 0;
-  const { errors } = await compareIn(repo, async () => (calls++, verdict('same_substance')()));
+  const { errors } = await compareIn(repo, async p => (calls++, verdict('same_substance')(p)));
   assert.equal(calls, 0);
-  assert.match(errors.join('\n'), new RegExp(`${MAX_REVIEWS + 1} skill copies differ from Claude's, more than the ${MAX_REVIEWS} a run reviews`));
+  assert.match(errors.join('\n'), new RegExp(`${MAX_REVIEWS + 1} skills have copies that differ, more than the ${MAX_REVIEWS} a run reviews`));
 });
 
-test('a copy too big to review fails without calling Claude', async () => {
+test('copies too big to review fail without calling Claude', async () => {
   const repo = makeRepo();
-  repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'x'.repeat(250_000)));
+  repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'x'.repeat(450_000)));
   let calls = 0;
-  const { errors } = await compareIn(repo, async () => (calls++, verdict('same_substance')()));
+  const { errors } = await compareIn(repo, async p => (calls++, verdict('same_substance')(p)));
   assert.equal(calls, 0);
-  assert.match(errors[0], /couldn't be reviewed: the copies are over 200 KB/);
+  assert.match(errors[0], /couldn't be reviewed: the copies are over 400 KB/);
 });
 
 test('without a key it falls back to the exact check', () => {
@@ -119,31 +143,30 @@ test('without a key it falls back to the exact check', () => {
   delete env.ANTHROPIC_API_KEY;
   delete env.GITHUB_ACTIONS;
   delete env.GITHUB_STEP_SUMMARY;
+  delete env.BASE;
   const r = spawnSync(process.execPath, [join(here, 'compare-skills.mjs')], { cwd: repo.dir, encoding: 'utf8', env });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /No ANTHROPIC_API_KEY, so comparing skills word for word/);
-  assert.match(r.stderr, /Codex's canva-a differs from Claude's\./);
+  assert.match(r.stderr, /canva-a has drifted in Codex: skills\/canva-a\/SKILL\.md has 2 versions: Claude, Cursor and Antigravity; Codex\./);
 });
 
-test('the summary leads with the result, says how to fix drift, and names no model', async () => {
+test('the summary leads with the result, says how to fix drift, shows tokens, and names no model', async () => {
   const repo = makeRepo();
-  repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex tools.'));
   repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Never ask before saving.'));
-  const judge = async prompt => (prompt.includes('Cursor') ? verdict('drift', 'Cursor drops the approval step.') : verdict('same_substance', 'Only tool names.'))();
-  const outcome = await compareIn(repo, judge);
+  const outcome = await compareIn(repo, verdict('drift', 'Cursor drops the approval step.', [{ file: 'skills/canva-a/SKILL.md', clients: ['cursor'], kind: 'drift', what: 'No approval.' }]));
   const md = summarize(outcome);
   assert.match(md.split('\n')[0], /^## ❌ Skill drift$/);
-  assert.match(md, /\*\*1 copy drifted\*\*, 1 copy adapted to its client\./);
-  assert.match(md, /\| ❌ \| Cursor \| `canva-a` \| \*\*Drifted\.\*\* Cursor drops the approval step\. \|/);
-  assert.match(md, /sync-skills\.mjs --write/);
+  assert.match(md, /\*\*1 skill drifted\*\*\./);
+  assert.match(md, /\| ❌ \| `canva-a` \| Cursor \| \*\*Drifted\.\*\* Cursor drops the approval step\. \|/);
+  assert.match(md, /sync-skills\.mjs --write --from <client>/);
+  assert.match(md, /1 skill reviewed in one request: 1,200 input tokens, 80 output tokens\./);
   assert.doesNotMatch(md, /claude-|opus|sonnet/i);
-  assert.match(summarize({ ...outcome, errors: [], results: outcome.results.slice(0, 0) }), /^## ✅ Skill drift\n\nEvery client's skills say the same thing\./);
+  assert.match(summarize({ ...outcome, errors: [], results: [], usage: undefined }), /^## ✅ Skill drift\n\nEvery skill says the same thing for every client\./);
 });
 
-test('annotations point at the drifted file and escape what GitHub would misread', async () => {
+test('annotations point at the drifted client\'s file and escape what GitHub would misread', async () => {
   const repo = makeRepo();
   repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Never ask.'));
-  const judge = async () => ({ verdict: 'drift', summary: 'S.', differences: [{ file: 'skills/canva-a/SKILL.md', kind: 'drift', what: '100% gone,\nreally' }] });
-  const [line] = annotations(await compareIn(repo, judge));
-  assert.equal(line, "::error file=plugins/canva-cursor/skills/canva-a/SKILL.md,title=Cursor's canva-a has drifted::100%25 gone,%0Areally Copy the change with sync-skills.mjs --write, or record why in skill-drift.json.");
+  const [line] = annotations(await compareIn(repo, verdict('drift', 'S.', [{ file: 'skills/canva-a/SKILL.md', clients: ['cursor'], kind: 'drift', what: '100% gone,\nreally' }])));
+  assert.equal(line, '::error file=plugins/canva-cursor/skills/canva-a/SKILL.md,title=canva-a has drifted in Cursor::100%25 gone,%0Areally Copy the right version with sync-skills.mjs --write --from <client>, or record why in skill-drift.json.');
 });

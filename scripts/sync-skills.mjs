@@ -1,21 +1,26 @@
 #!/usr/bin/env node
-// Keeps the skills in each client's package the same, except where
-// skill-drift.json records that a client is meant to differ.
+// Keeps each skill the same in every client's package, except where
+// skill-drift.json records that a client is meant to differ. No client is the
+// reference: a skill's copies are compared with each other.
 //
-//   node scripts/sync-skills.mjs                      # check
-//   node scripts/sync-skills.mjs --write              # copy Claude's skills to the other clients
-//   node scripts/sync-skills.mjs --write --from codex # copy Codex's skills to the other clients
+//   node scripts/sync-skills.mjs                       # check
+//   node scripts/sync-skills.mjs --write --from cursor # copy Cursor's skills to the other clients
 //
-// The check compares every client with Claude's copy (or, for a skill Claude
-// doesn't ship, with the first client that does). It fails on any difference
-// skill-drift.json doesn't record, and on any record that no longer matches a
-// difference, so the file only ever lists real drift.
+// It fails on any difference skill-drift.json doesn't record, and on any
+// record that no longer matches a difference, so the file only ever lists real
+// drift.
 
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CLIENTS, loadClient, workingTree } from './packages.mjs';
 
 export const DRIFT_FILE = 'skill-drift.json';
+
+export const clientName = id => CLIENTS.find(c => c.id === id)?.name ?? id;
+export const listNames = ids => {
+  const names = ids.map(clientName);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+};
 
 export function findDrift(tree = workingTree()) {
   const errors = [];
@@ -27,29 +32,29 @@ export function findDrift(tree = workingTree()) {
     for (const file of tree.list(`${pkg.dir}/skills`)) files.set(file, tree.read(`${pkg.dir}/skills/${file}`));
     packages.push({ client, dir: pkg.dir, skills: new Set(pkg.skillDirs), files });
   }
-
   const skills = [...new Set(packages.flatMap(p => [...p.skills]))].sort();
   const missing = [];
-  const different = [];
   for (const skill of skills) {
-    const holders = packages.filter(p => p.skills.has(skill));
-    const reference = holders[0];
-    for (const p of packages) {
-      if (!p.skills.has(skill)) missing.push({ client: p.client.id, skill, from: reference });
-    }
-    const inSkill = p => [...p.files.keys()].filter(f => f.startsWith(`${skill}/`));
-    for (const p of holders.slice(1)) {
-      for (const file of [...new Set([...inSkill(reference), ...inSkill(p)])].sort()) {
-        const want = reference.files.get(file);
-        const got = p.files.get(file);
-        if (want && got && want.equals(got)) continue;
-        const how = !got ? 'is missing' : !want ? `is not in ${reference.client.name}'s copy` : `differs from ${reference.client.name}'s`;
-        different.push({ client: p.client.id, file, how, from: reference });
-      }
-    }
+    const holders = packages.filter(p => p.skills.has(skill)).map(p => p.client.id);
+    for (const p of packages.filter(p => !p.skills.has(skill))) missing.push({ client: p.client.id, skill, holders });
   }
-  return { errors, packages, missing, different };
+  return { errors, packages, skills, missing };
 }
+
+// The versions of one file across the given packages, clients that share a version grouped.
+export function versions(packages, file) {
+  const groups = new Map();
+  for (const p of packages) {
+    const content = p.files.get(file);
+    const key = content === undefined ? '' : `=${content.toString('base64')}`;
+    if (!groups.has(key)) groups.set(key, { clients: [], content });
+    groups.get(key).clients.push(p.client.id);
+  }
+  return [...groups.values()].sort((x, y) => y.clients.length - x.clients.length);
+}
+
+export const describe = copies =>
+  `${copies.length} versions: ${copies.map(c => `${listNames(c.clients)}${c.content === undefined ? ' (no file)' : ''}`).join('; ')}`;
 
 export function readRecord(tree = workingTree()) {
   const raw = tree.read(DRIFT_FILE);
@@ -58,15 +63,17 @@ export function readRecord(tree = workingTree()) {
   return { missing: record.missing ?? [], different: record.different ?? [] };
 }
 
-// Everything wrong apart from unrecorded file differences, which are returned
+const covers = (d, file) => d.file === file || d.file === file.split('/')[0];
+
+// Everything wrong apart from skills whose copies differ, which are returned
 // separately so compare-skills.mjs can judge them instead of failing on them.
 export function review(tree = workingTree()) {
-  const { errors, missing, different, packages } = findDrift(tree);
+  const { errors, packages, skills, missing } = findDrift(tree);
   let record;
   try {
     record = readRecord(tree);
   } catch (e) {
-    return { errors: [`${DRIFT_FILE} is not valid JSON: ${e.message}`], unrecorded: [], packages };
+    return { errors: [`${DRIFT_FILE} is not valid JSON: ${e.message}`], differing: [], packages };
   }
   const ids = new Set(CLIENTS.map(c => c.id));
   for (const [i, r] of [...record.missing, ...record.different].entries()) {
@@ -74,35 +81,50 @@ export function review(tree = workingTree()) {
     if (!r.reason?.trim()) errors.push(`${DRIFT_FILE}: ${r.client} ${r.skill ?? r.file} needs a reason`);
   }
 
-  const recordedMissing = r => record.missing.some(m => m.client === r.client && m.skill === r.skill);
-  const recordedDifferent = r => record.different.some(d => d.client === r.client && (d.file === r.file || d.file === r.file.split('/')[0]));
-  const name = id => CLIENTS.find(c => c.id === id)?.name ?? id;
-
-  for (const m of missing.filter(m => !recordedMissing(m))) {
-    errors.push(`${name(m.client)} doesn't ship ${m.skill}, which ${m.from.client.name} does. Copy it with --write, or record why in ${DRIFT_FILE}.`);
+  for (const m of missing.filter(m => !record.missing.some(r => r.client === m.client && r.skill === m.skill))) {
+    errors.push(`${clientName(m.client)} doesn't ship ${m.skill}, which ${listNames(m.holders)} ${m.holders.length === 1 ? 'ships' : 'ship'}. Copy it with --write --from <client>, or record why in ${DRIFT_FILE}.`);
   }
   for (const m of record.missing.filter(m => !missing.some(x => x.client === m.client && x.skill === m.skill))) {
-    errors.push(`${DRIFT_FILE} says ${name(m.client)} leaves out ${m.skill}, but it ships it now. Remove the entry.`);
+    errors.push(`${DRIFT_FILE} says ${clientName(m.client)} leaves out ${m.skill}, but it ships it now. Remove the entry.`);
   }
-  for (const d of record.different.filter(d => !different.some(x => x.client === d.client && (x.file === d.file || x.file.split('/')[0] === d.file)))) {
-    errors.push(`${DRIFT_FILE} says ${name(d.client)}'s skills/${d.file} differs, but it matches now. Remove the entry.`);
+
+  const recorded = (client, file) => record.different.some(d => d.client === client && covers(d, file));
+  const differing = [];
+  for (const skill of skills) {
+    const holders = packages.filter(p => p.skills.has(skill));
+    const files = [...new Set(holders.flatMap(p => [...p.files.keys()].filter(f => f.startsWith(`${skill}/`))))].sort();
+    const differ = [];
+    for (const file of files) {
+      const copies = versions(holders.filter(p => !recorded(p.client.id, file)), file);
+      if (copies.length > 1) differ.push({ file, copies });
+    }
+    if (differ.length) differing.push({ skill, clients: holders.map(p => p.client.id), files: differ });
   }
-  return { errors, unrecorded: different.filter(d => !recordedDifferent(d)), packages };
+  for (const d of record.different) {
+    const skill = d.file.split('/')[0];
+    const holders = packages.filter(p => p.skills.has(skill));
+    if (!holders.some(p => p.client.id === d.client)) continue;
+    const files = [...new Set(holders.flatMap(p => [...p.files.keys()].filter(f => covers(d, f))))];
+    if (files.every(f => versions(holders.filter(p => p.client.id === d.client || !recorded(p.client.id, f)), f).length === 1)) {
+      errors.push(`${DRIFT_FILE} says ${clientName(d.client)}'s skills/${d.file} differs, but it matches now. Remove the entry.`);
+    }
+  }
+  return { errors, differing, packages };
 }
 
-export const clientName = id => CLIENTS.find(c => c.id === id)?.name ?? id;
-
 export function check(tree = workingTree()) {
-  const { errors, unrecorded } = review(tree);
+  const { errors, differing } = review(tree);
   return [
     ...errors,
-    ...unrecorded.map(d => `${clientName(d.client)}'s skills/${d.file} ${d.how}. Copy the change to every client with --write, or record why in ${DRIFT_FILE}.`),
+    ...differing.flatMap(d =>
+      d.files.map(f => `skills/${f.file} has ${describe(f.copies)}. Copy the right one to every client with --write --from <client>, or record why in ${DRIFT_FILE}.`),
+    ),
   ];
 }
 
 // Copies `from`'s skills into every other client, except where the record
 // says that client is meant to differ. Returns the files it changed.
-export function write(fromId = 'claude', root = '.') {
+export function write(fromId, root = '.') {
   const tree = workingTree();
   const { packages } = findDrift(tree);
   const record = readRecord(tree);
@@ -149,7 +171,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const fromIdx = args.indexOf('--from');
   if (args.includes('--write')) {
     try {
-      const changed = write(fromIdx >= 0 ? args[fromIdx + 1] : 'claude');
+      if (fromIdx < 0) throw new Error(`Say which client's copy is right: --write --from <${CLIENTS.map(c => c.id).join('|')}>`);
+      const changed = write(args[fromIdx + 1]);
       console.log(changed.length ? `Copied:\n  ${changed.join('\n  ')}` : 'Nothing to copy.');
       if (changed.length) console.log('Bump the version of each client that changed, and list any new skill in manifests that list skills.');
     } catch (e) {

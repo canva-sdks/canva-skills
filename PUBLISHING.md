@@ -52,8 +52,8 @@ No client registers them.
 ## Making a change
 
 1. **Edit the packages that should change.** For a fix every client needs,
-   make it in `plugins/canva/skills/` and copy it to the others with
-   `node scripts/sync-skills.mjs --write`. For a client-specific change, edit
+   make it in one client's package and copy it to the others with
+   `node scripts/sync-skills.mjs --write --from <that client>`. For a client-specific change, edit
    only that client's package and record it in `skill-drift.json` (see
    [Keeping skills in sync](#keeping-skills-in-sync)).
 2. **Bump the version of every client whose package changed**, in that
@@ -75,15 +75,19 @@ commands it has, steps it can't take, wording. It must not miss or add a fix,
 rule or step the other clients could follow. CI checks this with
 `scripts/compare-skills.mjs`:
 
-- Copies that match Claude's exactly pass without a review.
-- Every other copy is sent to Claude, file by file next to Claude's copy, and
-  passes only if Claude judges the difference an adaptation.
-- The **Skill drift** check shows a table of each reviewed copy, how to fix
-  drift, and what differs file by file; each finding is also annotated on the
-  changed file in the PR's diff.
+- Only skills the change touches in any client's package are checked, and then
+  every client's copy of each. No client is the reference: the copies are
+  compared with each other.
+- A skill whose copies all match passes without a review.
+- The rest go to Claude in one request, each version of a file shown once with
+  the clients that share it. A skill passes only if Claude judges every
+  difference an adaptation; drift names the clients out of line.
+- The **Skill drift** check shows a table of each reviewed skill, how to fix
+  drift, what differs file by file, and the tokens the review used. Each
+  finding is also annotated on that client's file in the PR's diff.
 - A difference recorded in `skill-drift.json` passes without a review.
-- To cap spend, a run reviews at most 20 copies of up to 200 KB each; past that
-  it fails without calling Claude. A new push to a PR cancels the run it
+- To cap spend, a run reviews at most 20 skills and 400 KB; past that it fails
+  without calling Claude. A new push to a PR cancels the run it
   replaces.
 
 It needs an `ANTHROPIC_API_KEY` repository secret. Without one, as on pull
@@ -110,19 +114,18 @@ ANTHROPIC_API_KEY=... node scripts/compare-skills.mjs
 ```
 
 `missing` is a skill a client leaves out. `different` is a file, or a whole
-skill folder, under `skills/` whose copy is meant to differ from Claude's. For a
-skill Claude doesn't ship, the reference is the first client that does.
+skill folder, under `skills/` whose copy is meant to differ from the other
+clients'. That client's copy is left out when the copies are compared.
 
 ```bash
 node scripts/sync-skills.mjs                       # exact check
-node scripts/sync-skills.mjs --write               # copy Claude's skills to every client
 node scripts/sync-skills.mjs --write --from codex  # copy Codex's skills to every client
 ```
 
 A missing skill always needs an entry. The checks fail on a record without a
 reason, and on a record that no longer matches a difference, so the file
 always lists exactly the drift there is. `--write` skips what the file records,
-removes files Claude no longer has, and leaves version bumps to you;
+removes files the `--from` client no longer has, and leaves version bumps to you;
 `check-packages.mjs` then says which clients need one.
 
 ## The check
@@ -182,7 +185,7 @@ request. Make them required checks on `main` so a merge can't skip them:
 
 | Check | What it does |
 | --- | --- |
-| Skill drift | Every client's skills say the same thing as Claude's; copies that differ are reviewed by Claude (see [Keeping skills in sync](#keeping-skills-in-sync)) |
+| Skill drift | Each skill this change touches says the same thing for every client; copies that differ are reviewed by Claude (see [Keeping skills in sync](#keeping-skills-in-sync)) |
 | Packages and versions | The script tests, every way clients install today checked against the base branch, then the package check |
 | Install | `claude plugin validate`, then installs this branch with the real Claude Code and Codex CLIs, running the README's commands, and updates installs made from the base branch to exactly this branch's packages and versions |
 | Publish dry run | Rehearses the merge on GitHub itself, with one step per client so each reports on its own: Claude Code, Codex, the ChatGPT and Codex directory, the Cursor Marketplace and Antigravity. Each step pushes a throwaway branch at `main`, installs from it the way users install from `main` today, moves the branch to this PR merged into `main`, and updates. Claude Code and Codex use their real CLIs and the README's commands. Cursor and Antigravity have no CLI that installs plugins, so their steps clone the branch from GitHub and follow their marketplace file to the package. The ChatGPT step zips Codex's package as a hand upload would, unpacks it, and checks OpenAI's rules (no symlinks, no lifecycle hooks, one MCP server, images under 5 MiB); the zip is deleted, never uploaded. A step fails if its client misses a change, gets a change under the same version, ends up on another version than `main` would publish, goes down a version, changes its MCP servers, or gets a manifest that isn't named `canva`, has no version, or lists a skill that is missing or misnamed. Every step runs even if an earlier one fails, and each deletes its branch. A pull request from a fork can't push branches, so there the job is skipped. Run one client yourself with `node scripts/publish-dry-run.mjs --repo <owner/name> --client <claude\|codex\|chatgpt\|cursor\|antigravity>` |

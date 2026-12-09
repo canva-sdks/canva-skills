@@ -28,16 +28,15 @@ test('a skill edited for one client only fails, naming the file', () => {
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex only.'));
   const r = repo.run();
   assert.equal(r.code, 1);
-  assert.match(r.out, /Codex's skills\/canva-a\/SKILL\.md differs from Claude's/);
-  assert.doesNotMatch(r.out, /Cursor/);
+  assert.match(r.out, /skills\/canva-a\/SKILL\.md has 2 versions: Claude, Cursor and Antigravity; Codex\./);
 });
 
-test('a new file in Claude only fails for every client that ships the skill', () => {
+test('a new file in one client only fails, with no client as the base', () => {
   const repo = makeRepo();
   repo.write('plugins/canva/skills/canva-a/references/extra.md', 'More.\n');
   const r = repo.run();
   assert.equal(r.code, 1);
-  for (const name of ['Codex', 'Cursor', 'Antigravity']) assert.match(r.out, new RegExp(`${name}'s skills/canva-a/references/extra\\.md is missing`));
+  assert.match(r.out, /skills\/canva-a\/references\/extra\.md has 2 versions: Codex, Cursor and Antigravity \(no file\); Claude\./);
 });
 
 test('a skill one client lacks fails unless recorded', () => {
@@ -79,14 +78,14 @@ test('a record that no longer matches any drift fails, so the file stays true', 
   assert.match(r.out, /says Antigravity leaves out canva-b, but it ships it now/);
 });
 
-test('--write copies Claude\'s change to every client, keeping recorded drift', () => {
+test('--write --from claude copies Claude\'s change to every client, keeping recorded drift', () => {
   const repo = makeRepo();
   repo.write('plugins/canva/skills/canva-a/SKILL.md', skill('canva-a', 'New wording.'));
   repo.write('plugins/canva/skills/canva-a/references/extra.md', 'More.\n');
   repo.write('plugins/canva-cursor/skills/canva-a/old.md', 'Gone.\n');
   repo.write('plugins/canva-codex/skills/canva-b/SKILL.md', skill('canva-b', 'Codex only.'));
   repo.json('skill-drift.json', d => d.different.push({ client: 'codex', file: 'canva-b/SKILL.md', reason: 'Codex words this differently.' }));
-  const r = repo.run(['--write']);
+  const r = repo.run(['--write', '--from', 'claude']);
   assert.equal(r.code, 0, r.out);
   for (const dir of CLIENT_DIRS) {
     assert.match(repo.read(`plugins/${dir}/skills/canva-a/SKILL.md`), /New wording/);
@@ -103,6 +102,12 @@ test('--write --from copies another client\'s change everywhere', () => {
   const r = repo.run(['--write', '--from', 'codex']);
   assert.equal(r.code, 0, r.out);
   for (const dir of CLIENT_DIRS) assert.match(repo.read(`plugins/${dir}/skills/canva-a/SKILL.md`), /Fixed in Codex first/);
+});
+
+test('--write without --from exits 2: no client is the default', () => {
+  const r = makeRepo().run(['--write']);
+  assert.equal(r.code, 2);
+  assert.match(r.out, /Say which client's copy is right/);
 });
 
 test('--from an unknown client exits 2', () => {

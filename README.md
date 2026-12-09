@@ -415,7 +415,7 @@ To add a new skill:
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
 4. Register it in the manifests that list skills: `plugins/canva/.claude-plugin/plugin.json` and `plugins/canva-antigravity/plugin.json`. Codex and Cursor pick up everything in their `skills/` folder
-5. Make the change in `plugins/canva/skills/`, then run `node scripts/sync-skills.mjs --write` to copy it to every host. Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
+5. Make the change in one client's package, then run `node scripts/sync-skills.mjs --write --from <client>` to copy it to every host. Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
 6. Bump the `version` in the manifest of every host whose package changed, then run `node scripts/check-packages.mjs --base origin/main`
 7. Update this README with the new skill
 
