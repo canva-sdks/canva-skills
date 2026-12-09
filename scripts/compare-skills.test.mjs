@@ -168,5 +168,5 @@ test('annotations point at the drifted client\'s file and escape what GitHub wou
   const repo = makeRepo();
   repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Never ask.'));
   const [line] = annotations(await compareIn(repo, verdict('drift', 'S.', [{ file: 'skills/canva-a/SKILL.md', clients: ['cursor'], kind: 'drift', what: '100% gone,\nreally' }])));
-  assert.equal(line, '::error file=plugins/canva-cursor/skills/canva-a/SKILL.md,title=canva-a has drifted in Cursor::100%25 gone,%0Areally Copy the right version with sync-skills.mjs --write --from <client>, or record why in skill-drift.json.');
+  assert.equal(line, '::error file=plugins/canva-cursor/skills/canva-a/SKILL.md,line=6,title=canva-a has drifted in Cursor::100%25 gone,%0Areally Copy the right version with sync-skills.mjs --write --from <client>, or record why in skill-drift.json.');
 });

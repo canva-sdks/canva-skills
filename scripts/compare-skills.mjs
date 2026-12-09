@@ -230,8 +230,19 @@ const escape = (text, property = false) => {
   const out = String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
   return property ? out.replace(/:/g, '%3A').replace(/,/g, '%2C') : out;
 };
-const annotation = (level, title, message, file) =>
-  `::${level} ${file ? `file=${escape(file, true)},` : ''}title=${escape(title, true)}::${escape(message)}`;
+const annotation = (level, title, message, file, line) =>
+  `::${level} ${file ? `file=${escape(file, true)},${line ? `line=${line},` : ''}` : ''}title=${escape(title, true)}::${escape(message)}`;
+
+// The first line where a client's copy of a file differs from the most common version.
+function lineOf(r, client, path) {
+  const f = r.files.find(f => path.endsWith(`/skills/${f.file}`));
+  const own = f?.copies.find(c => c.clients.includes(client))?.content;
+  const other = f?.copies.find(c => !c.clients.includes(client))?.content;
+  if (!own || !other) return 1;
+  const [a, b] = [own.toString().split('\n'), other.toString().split('\n')];
+  const i = a.findIndex((l, n) => l !== b[n]);
+  return i < 0 ? 1 : i + 1;
+}
 
 // GitHub shows these on the check and next to the file in the diff.
 export function annotations({ errors, results, packages }) {
@@ -245,10 +256,11 @@ export function annotations({ errors, results, packages }) {
     const found = r.verdict.differences.filter(d => d.kind === (ok ? 'host_adaptation' : 'drift'));
     for (const d of found.length ? found : [{ clients: drifted(r), what: r.verdict.summary }]) {
       for (const client of d.clients) {
+        const file = pathOf(r, packages, client, d.file);
         out.push(
           ok
-            ? annotation('notice', `${r.skill} is adapted to ${clientName(client)}`, d.what, pathOf(r, packages, client, d.file))
-            : annotation('error', `${r.skill} has drifted in ${clientName(client)}`, `${d.what} Copy the right version with sync-skills.mjs --write --from <client>, or record why in ${DRIFT_FILE}.`, pathOf(r, packages, client, d.file)),
+            ? annotation('notice', `${r.skill} is adapted to ${clientName(client)}`, d.what, file, lineOf(r, client, file))
+            : annotation('error', `${r.skill} has drifted in ${clientName(client)}`, `${d.what} Copy the right version with sync-skills.mjs --write --from <client>, or record why in ${DRIFT_FILE}.`, file, lineOf(r, client, file)),
         );
       }
     }
