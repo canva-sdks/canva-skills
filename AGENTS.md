@@ -1,0 +1,135 @@
+# Working in this repo
+
+Canva's skills ship as one package per AI client. Most skills are shared: every
+client has its own copy, and the copies offer the same features. Some copies
+are individual: one client's copy is meant to differ, and `skill-drift.json`
+says so and why. This file covers moving a skill between the two, and the rules
+that keep every client's release correct. [PUBLISHING.md](PUBLISHING.md) has the
+full background.
+
+## Layout
+
+| Client | Package | Manifest (holds `version`) | Skills it loads |
+| --- | --- | --- | --- |
+| Claude | `plugins/canva/` | `.claude-plugin/plugin.json` | the ones its manifest lists |
+| Codex | `plugins/canva-codex/` | `.codex-plugin/plugin.json` | every folder in `skills/` |
+| Cursor | `plugins/canva-cursor/` | `.cursor-plugin/plugin.json` | every folder in `skills/` |
+| Antigravity | `plugins/canva-antigravity/` | `plugin.json` | the ones its manifest lists |
+
+Each package is installed on its own, so a skill can only use files and hand
+off to skills that are in the same package.
+
+## Rules
+
+- **Claude's package is a Claude release.** Merging any change to
+  `plugins/canva/` or `.claude-plugin/` releases Claude. Leave both alone
+  unless the change is a Claude release, and note Claude fixes that can wait
+  in PUBLISHING.md for its next release. Don't edit the old manifests left in
+  `plugins/canva/` (`.codex-plugin/`, `.cursor-plugin/`, `.cursor/`,
+  `plugin.json`, `mcp_config.json`): no client reads them.
+- **Bump only the clients whose loaded files changed.** That means the
+  manifest, the files it points to, the skills it loads, and the MCP config.
+  READMEs and drafts don't count. A patch bump is enough. Don't bump a client
+  to match another; versions are per client.
+- **A skill's folder name is its name.** `name:` in its `SKILL.md`
+  frontmatter must match the folder.
+- **Every difference between copies needs a reason.** A copy may be worded for
+  its client (its tools, commands and UI, or a step it does another way)
+  without a record. A copy that gives users different features needs a
+  `skill-drift.json` entry, or the change is drift.
+- **Drafts go in `plugins/canva/inactive-skills/`.** No client loads them.
+
+## Moves
+
+### Fix a shared skill for every client
+
+1. Edit one client's copy.
+2. Copy it to the others:
+   `node scripts/sync-skills.mjs --write --from <client>`.
+   `--write` writes into Claude's package too. If the fix isn't a Claude
+   release, undo it there with `git checkout -- plugins/canva`. Then record
+   Claude's copy as `different` until Claude's next release (see below).
+3. Bump each changed client, then run the checks.
+
+### Split one client's copy off (shared to individual)
+
+1. Edit only that client's copy, in `plugins/<package>/skills/<skill>/`.
+2. Record it in `skill-drift.json` under `different`. Name a single file to
+   split just that file, or the skill folder to split the whole skill:
+
+   ```json
+   { "client": "codex", "file": "canva-thumbnail-maker/SKILL.md", "reason": "<what Codex users get differently, and why>" }
+   ```
+
+   The reason says what users of that client get differently, and why.
+3. Bump that client only.
+
+The other copies stay shared and are still compared with each other. That
+client's recorded copy is left out of the comparison, and `--write` doesn't
+overwrite it.
+
+### Bring an individual copy back (individual to shared)
+
+1. Copy a shared version over it, for example
+   `node scripts/sync-skills.mjs --write --from cursor`, or edit it by hand.
+2. Delete its `different` entry. The checks fail while an entry names a copy
+   that matches again.
+3. Bump that client.
+
+### Ship a skill to some clients only
+
+1. Put the folder in the `skills/` of each client that should have it. Add it
+   to the manifest of Claude or Antigravity if they get it.
+2. For each client that leaves it out, add a `missing` entry:
+
+   ```json
+   { "client": "antigravity", "skill": "canva-agent-guide", "reason": "<why Antigravity leaves it out>" }
+   ```
+
+3. Check that no skill those clients ship mentions the skill. The references
+   test fails on a hand-off to a skill the client doesn't ship.
+
+To take a skill away from one client later, delete its folder and its manifest
+entry, add the `missing` entry, and bump that client.
+
+### Add a new skill
+
+1. Draft it in `plugins/canva/inactive-skills/<name>/`.
+2. Copy it into the `skills/` of each client that ships it. List it in Claude's
+   and Antigravity's manifests if they get it. Adding it to Claude is a Claude
+   release.
+3. Record `missing` for the clients that leave it out, bump the rest, and add
+   it to the README.
+
+### Rename a skill
+
+Rename the folder and its `name:` in every client's copy. Update the
+manifests that list it, its entries in `skill-drift.json`, and every skill
+that mentions it. Bump every client that ships it.
+
+## Before you finish
+
+```bash
+node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs scripts/skill-references.test.mjs
+node scripts/sync-skills.mjs
+node scripts/check-packages.mjs --base origin/main
+```
+
+- `sync-skills.mjs` passes when every copy matches or is recorded. CI also
+  runs `compare-skills.mjs`, which reviews the copies that differ, for every
+  skill the PR touches, and passes copies that offer the same features however
+  they're worded.
+- `check-packages.mjs` prints what the change releases to each client. It
+  fails when a changed client has no new version.
+- `skill-references.test.mjs` checks every manifest and marketplace path, every
+  skill a skill hands off to, and every file a skill links to.
+
+| The check says | Do this |
+| --- | --- |
+| `skills/<file> has N versions` | Copy the right one with `--write --from <client>`, or record the copy that's meant to differ |
+| `<Client> doesn't ship <skill>` | Copy it in, or add a `missing` entry |
+| `... matches now. Remove the entry.` / `... ships it now. Remove the entry.` | Delete that `skill-drift.json` entry |
+| `<package> changed but its version is still X` | Bump that client's `version`, or undo the change |
+| `hands off to <skill>, which <Client> doesn't ship` | Ship that skill to the client, or reword the hand-off |
+| `links to <path>, which isn't in its package` | Copy the file into that client's skill, or drop the link |
+| `has drifted in <clients>` | Make the copies offer the same features, or record why one differs |
