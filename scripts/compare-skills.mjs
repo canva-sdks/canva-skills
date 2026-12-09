@@ -17,7 +17,7 @@ import { appendFileSync } from 'node:fs';
 import { CLIENTS, workingTree } from './packages.mjs';
 import { clientName, describe, DRIFT_FILE, listNames, review } from './sync-skills.mjs';
 
-export const MODEL = 'claude-sonnet-5-5';
+export const MODEL = 'claude-haiku-5-5';
 // Spend caps: past these a run fails without calling Claude. All the skills go in one request.
 export const MAX_REVIEWS = 20;
 export const MAX_REVIEW_BYTES = 400_000;
