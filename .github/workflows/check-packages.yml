@@ -13,11 +13,32 @@ env:
   COMPAT_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
 
 jobs:
-  check:
+  skills:
+    name: Skill drift
     # A new push to a PR cancels the run it replaces, so only the latest pays for reviews.
     concurrency:
-      group: check-${{ github.event.pull_request.number || github.ref }}
+      group: skills-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install the Anthropic SDK
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/sdk@1.18.0
+
+      - name: Compare every client's skills with Claude's
+        env:
+          # Not passed to pull requests from forks; the script then compares word for word.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: node scripts/compare-skills.mjs
+
+  check:
+    name: Packages and versions
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,15 +51,6 @@ jobs:
 
       - name: Test the scripts
         run: node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs
-
-      - name: Every client's skills say the same thing (Claude reviews copies that differ)
-        env:
-          # Not passed to pull requests from forks; the script then compares byte for byte.
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/sdk@1.18.0
-          node scripts/compare-skills.mjs
 
       - name: Every way clients install today still works
         run: |
@@ -58,6 +70,7 @@ jobs:
           fi
 
   install:
+    name: Install
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,7 +98,7 @@ jobs:
 
 
   publish-dry-run:
-    name: publish dry run
+    name: Publish dry run
     # A fork's PR gets a read-only token and can't push the throwaway branch, so it skips.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -107,7 +120,9 @@ jobs:
 
       # One step per client, each on its own throwaway branch; every step runs so each client reports.
       - name: Install the Claude Code and Codex CLIs
-        run: npm install -g @anthropic-ai/claude-code@stable @openai/codex
+        run: |
+          npm install -g @anthropic-ai/claude-code@stable @openai/codex
+          printf '## Publish dry run\n\nWhat users of each client get when this merges.\n\n' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Claude Code (real CLI)
         if: ${{ !cancelled() }}

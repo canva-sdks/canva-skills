@@ -14,9 +14,9 @@
 import { appendFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { workingTree } from './packages.mjs';
-import { check, clientName, DRIFT_FILE, review } from './sync-skills.mjs';
+import { clientName, DRIFT_FILE, review } from './sync-skills.mjs';
 
-export const MODEL = 'claude-opus-5-5';
+export const MODEL = 'claude-sonnet-5-5';
 // Spend caps: past these a run fails without calling Claude.
 export const MAX_REVIEWS = 20;
 export const MAX_REVIEW_BYTES = 200_000;
@@ -92,8 +92,6 @@ export async function claudeJudge(prompt, options = {}) {
   const response = await client.beta.messages.parse({
     model: MODEL,
     max_tokens: 16000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     system: SYSTEM,
     output_config: { effort: 'high', format: betaJSONSchemaOutputFormat(SCHEMA) },
     messages: [{ role: 'user', content: prompt }],
@@ -108,7 +106,7 @@ export async function compare({ tree = workingTree(), judge = claudeJudge } = {}
   const pending = reviews(unrecorded, packages);
   if (pending.length > MAX_REVIEWS) {
     errors.push(`${pending.length} skill copies differ from Claude's, more than the ${MAX_REVIEWS} a run reviews. Copy shared changes with sync-skills.mjs --write, record intended drift in ${DRIFT_FILE}, or split the change.`);
-    return { errors, results: [] };
+    return { errors, results: [], packages };
   }
   const results = await Promise.all(
     pending.map(async r => {
@@ -127,31 +125,137 @@ export async function compare({ tree = workingTree(), judge = claudeJudge } = {}
       errors.push(`${where} has drifted from ${r.reference.client.name}'s: ${r.verdict.summary} Copy the change with sync-skills.mjs --write, or record why in ${DRIFT_FILE}.`);
     }
   }
-  return { errors, results };
+  return { errors, results, packages };
 }
 
-function report(results) {
-  const lines = results.map(r => {
-    if (r.failed) return `- **${clientName(r.client)} ${r.skill}**: not reviewed (${r.failed})`;
-    const ok = r.verdict.verdict === 'same_substance';
-    return [
-      `- **${clientName(r.client)} ${r.skill}**: ${ok ? 'adapted, same substance' : 'drifted'}. ${r.verdict.summary}`,
-      ...r.verdict.differences.map(d => `  - \`${d.file}\` (${d.kind.replace('_', ' ')}): ${d.what}`),
-    ].join('\n');
-  });
-  return lines.join('\n');
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const cell = text => text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+
+// The changed file a finding is about, as a repository path for annotations.
+function pathOf(r, packages, file) {
+  const dir = packages.find(p => p.client.id === r.client)?.dir;
+  const inSkills = file?.replace(/^skills\//, '');
+  return `${dir}/skills/${r.files.includes(inSkills) ? inSkills : r.files[0]}`;
+}
+
+const FIX = [
+  '**To fix it**, either:',
+  '',
+  "- make every client match Claude's copy: `node scripts/sync-skills.mjs --write` (or `--from <client>` to copy another client's version), or",
+  `- if the difference is meant to be there, add it to \`${DRIFT_FILE}\` with a reason.`,
+].join('\n');
+
+export function summarize({ errors, results, packages, exact = false }) {
+  const drifted = results.filter(r => !r.failed && r.verdict.verdict !== 'same_substance');
+  const adapted = results.filter(r => !r.failed && r.verdict.verdict === 'same_substance');
+  const failed = results.filter(r => r.failed);
+  const other = errors.filter(e => !results.some(r => e.startsWith(`${clientName(r.client)}'s ${r.skill} `)));
+  const ok = !errors.length;
+
+  const counts = [
+    drifted.length && `**${plural(drifted.length, 'copy drifted', 'copies drifted')}**`,
+    failed.length && `**${plural(failed.length, "copy couldn't be reviewed", "copies couldn't be reviewed")}**`,
+    other.length && `**${plural(other.length, 'other problem', 'other problems')}**`,
+    adapted.length && `${plural(adapted.length, 'copy adapted', 'copies adapted')} to its client`,
+  ].filter(Boolean);
+  const lines = [
+    `## ${ok ? '✅' : '❌'} Skill drift`,
+    '',
+    ok
+      ? `Every client's skills say the same thing${adapted.length ? `; ${counts.join(', ')}` : ''}.`
+      : `${counts.join(', ')}.`,
+    '',
+  ];
+  if (results.length) {
+    lines.push('| | Client | Skill | Finding |', '|---|---|---|---|');
+    for (const r of [...drifted, ...failed, ...adapted]) {
+      const [icon, label, why] = r.failed
+        ? ['⚠️', "Couldn't review", r.failed]
+        : r.verdict.verdict === 'same_substance'
+          ? ['✅', 'Adapted', r.verdict.summary]
+          : ['❌', 'Drifted', r.verdict.summary];
+      lines.push(`| ${icon} | ${clientName(r.client)} | \`${r.skill}\` | **${label}.** ${cell(why)} |`);
+    }
+    lines.push('');
+  }
+  if (other.length) lines.push(...other.map(e => `- ❌ ${e}`), '');
+  if (!ok) lines.push(FIX, '');
+  const detailed = results.filter(r => !r.failed && r.verdict.differences.length);
+  if (detailed.length) {
+    lines.push('<details><summary>What differs, file by file</summary>', '');
+    for (const r of detailed) {
+      lines.push(`**${clientName(r.client)} · \`${r.skill}\`** (compared with ${r.reference.client.name}'s copy)`, '');
+      for (const d of r.verdict.differences) {
+        lines.push(`- ${d.kind === 'drift' ? '❌' : '✅'} \`${pathOf(r, packages, d.file)}\`: ${d.what}`);
+      }
+      lines.push('');
+    }
+    lines.push('</details>', '');
+  }
+  lines.push(
+    exact
+      ? `<sub>Compared word for word: this run has no API key (as on pull requests from forks), so any difference fails. Differences recorded in \`${DRIFT_FILE}\` are allowed.</sub>`
+      : `<sub>Copies that match the reference word for word aren't reviewed. The rest are reviewed by AI: adapting a skill to its client passes; a missing or added rule, step or fix fails. Differences recorded in \`${DRIFT_FILE}\` are allowed.</sub>`,
+  );
+  return lines.join('\n') + '\n';
+}
+
+const escape = (text, property = false) => {
+  const out = String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  return property ? out.replace(/:/g, '%3A').replace(/,/g, '%2C') : out;
+};
+const annotation = (level, title, message, file) =>
+  `::${level} ${file ? `file=${escape(file, true)},` : ''}title=${escape(title, true)}::${escape(message)}`;
+
+// GitHub shows these on the check and next to the file in the diff.
+export function annotations({ errors, results, packages }) {
+  const out = [];
+  for (const r of results) {
+    const who = `${clientName(r.client)}'s ${r.skill}`;
+    if (r.failed) {
+      out.push(annotation('error', `Couldn't review ${who}`, r.failed, pathOf(r, packages)));
+    } else if (r.verdict.verdict === 'same_substance') {
+      out.push(annotation('notice', `${who} is adapted to ${clientName(r.client)}`, r.verdict.summary, pathOf(r, packages, r.verdict.differences[0]?.file)));
+    } else {
+      const drift = r.verdict.differences.filter(d => d.kind === 'drift');
+      for (const d of drift.length ? drift : [{ what: r.verdict.summary }]) {
+        out.push(annotation('error', `${who} has drifted`, `${d.what} Copy the change with sync-skills.mjs --write, or record why in ${DRIFT_FILE}.`, pathOf(r, packages, d.file)));
+      }
+    }
+  }
+  for (const e of errors.filter(e => !results.some(r => e.startsWith(`${clientName(r.client)}'s ${r.skill} `)))) {
+    out.push(annotation('error', 'Skill drift', e));
+  }
+  return out;
+}
+
+function publish(outcome) {
+  const summary = summarize(outcome);
+  if (process.env.GITHUB_ACTIONS) {
+    for (const line of annotations(outcome)) console.log(line);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  for (const e of outcome.errors) console.error(`✗ ${e}`);
+  for (const r of outcome.results.filter(r => !r.failed && r.verdict.verdict === 'same_substance')) {
+    console.log(`✓ ${clientName(r.client)}'s ${r.skill} is adapted to its client: ${r.verdict.summary}`);
+  }
+  if (!outcome.errors.length) console.log(`Every client's skills say the same thing, apart from what ${DRIFT_FILE} records.`);
+  process.exit(outcome.errors.length ? 1 : 0);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (!process.env.ANTHROPIC_API_KEY) {
-    console.log('No ANTHROPIC_API_KEY, so comparing skills byte for byte instead.');
-    const errors = check();
-    if (errors.length) {
-      console.error(`Skills drift between clients:\n  ${errors.join('\n  ')}`);
-      process.exit(1);
-    }
-    console.log(`Skills match across clients, apart from what ${DRIFT_FILE} records.`);
-    process.exit(0);
+    console.log('No ANTHROPIC_API_KEY, so comparing skills word for word instead.');
+    const { errors, unrecorded, packages } = review();
+    const exact = reviews(unrecorded, packages).map(r => ({
+      ...r,
+      verdict: {
+        verdict: 'drift',
+        summary: `Differs from ${r.reference.client.name}'s copy.`,
+        differences: r.files.map(f => ({ file: `skills/${f}`, kind: 'drift', what: `Differs from ${r.reference.client.name}'s copy.` })),
+      },
+    }));
+    publish({ errors: [...errors, ...exact.map(r => `${clientName(r.client)}'s ${r.skill} differs from ${r.reference.client.name}'s.`)], results: exact, packages, exact: true });
   }
   try {
     await import('@anthropic-ai/sdk');
@@ -159,15 +263,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error('Install the SDK first: npm install --no-save @anthropic-ai/sdk@1.18.0');
     process.exit(2);
   }
-  const { errors, results } = await compare();
-  if (results.length) {
-    const summary = `### Skills that differ between clients, reviewed by ${MODEL}\n\n${report(results)}\n`;
-    console.log(summary);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-  }
-  if (errors.length) {
-    console.error(`Skills drift between clients:\n  ${errors.join('\n  ')}`);
-    process.exit(1);
-  }
-  console.log(`Every client's skills say the same thing as Claude's${results.length ? `; ${results.length} adapted cop${results.length === 1 ? 'y' : 'ies'} reviewed` : ''}, apart from what ${DRIFT_FILE} records.`);
+  publish(await compare());
 }

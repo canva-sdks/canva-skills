@@ -275,6 +275,8 @@ const table = [header, ...rows].map(r => r.map((c, i) => c.padEnd(widths[i])).jo
 console.log(table);
 if (errors.length) console.log(`\n${errors.join('\n')}`);
 if (process.env.GITHUB_STEP_SUMMARY) {
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Publish dry run: what users get when this merges\n\`\`\`\n${table}\n${errors.join('\n')}\n\`\`\`\n`);
+  const items = rows.map(([name, how, from, to, skills, result]) =>
+    `- ${result === 'ok' ? '✅' : '❌'} **${name}** (${how}): ${from === to ? `stays on ${to}` : `${from} → ${to}`}, ${skills}`);
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, [...items, ...errors.map(e => `  - ❌ ${e}`)].join('\n') + '\n');
 }
 process.exit(errors.length ? 1 : 0);

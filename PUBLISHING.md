@@ -67,16 +67,18 @@ rule or step the other clients could follow. CI checks this with
 `scripts/compare-skills.mjs`:
 
 - Copies that match Claude's exactly pass without a review.
-- Every other copy is sent to Claude (`claude-opus-5-5`), file by file next to
-  Claude's, and passes only if Claude judges the difference an adaptation. Its
-  verdict and what differs are written to the job summary.
+- Every other copy is sent to Claude, file by file next to Claude's copy, and
+  passes only if Claude judges the difference an adaptation.
+- The **Skill drift** check shows a table of each reviewed copy, how to fix
+  drift, and what differs file by file; each finding is also annotated on the
+  changed file in the PR's diff.
 - A difference recorded in `skill-drift.json` passes without a review.
 - To cap spend, a run reviews at most 20 copies of up to 200 KB each; past that
   it fails without calling Claude. A new push to a PR cancels the run it
   replaces.
 
 It needs an `ANTHROPIC_API_KEY` repository secret. Without one, as on pull
-requests from forks, it compares byte for byte instead, like
+requests from forks, it compares word for word instead, like
 `sync-skills.mjs`. If the key isn't scoped to a workspace, add an
 `ANTHROPIC_WORKSPACE_ID` repository secret naming the workspace to bill.
 
@@ -171,9 +173,10 @@ request. Make them required checks on `main` so a merge can't skip them:
 
 | Check | What it does |
 | --- | --- |
-| `check` | The script tests, every client's skills saying the same thing (Claude reviews copies that differ), every way clients install today checked against the base branch, then the package check |
-| `install` | `claude plugin validate`, then installs this branch with the real Claude Code and Codex CLIs, running the README's commands, and updates installs made from the base branch to exactly this branch's packages and versions |
-| `publish dry run` | Rehearses the merge on GitHub itself, with one step per client so each reports on its own: Claude Code, Codex, the ChatGPT and Codex directory, the Cursor Marketplace and Antigravity. Each step pushes a throwaway branch at `main`, installs from it the way users install from `main` today, moves the branch to this PR merged into `main`, and updates. Claude Code and Codex use their real CLIs and the README's commands. Cursor and Antigravity have no CLI that installs plugins, so their steps clone the branch from GitHub and follow their marketplace file to the package. The ChatGPT step zips Codex's package as a hand upload would, unpacks it, and checks OpenAI's rules (no symlinks, no lifecycle hooks, one MCP server, images under 5 MiB); the zip is deleted, never uploaded. A step fails if its client misses a change, gets a change under the same version, ends up on another version than `main` would publish, goes down a version, changes its MCP servers, or gets a manifest that isn't named `canva`, has no version, or lists a skill that is missing or misnamed. Every step runs even if an earlier one fails, and each deletes its branch. A pull request from a fork can't push branches, so there the job is skipped. Run one client yourself with `node scripts/publish-dry-run.mjs --repo <owner/name> --client <claude\|codex\|chatgpt\|cursor\|antigravity>` |
+| Skill drift | Every client's skills say the same thing as Claude's; copies that differ are reviewed by Claude (see [Keeping skills in sync](#keeping-skills-in-sync)) |
+| Packages and versions | The script tests, every way clients install today checked against the base branch, then the package check |
+| Install | `claude plugin validate`, then installs this branch with the real Claude Code and Codex CLIs, running the README's commands, and updates installs made from the base branch to exactly this branch's packages and versions |
+| Publish dry run | Rehearses the merge on GitHub itself, with one step per client so each reports on its own: Claude Code, Codex, the ChatGPT and Codex directory, the Cursor Marketplace and Antigravity. Each step pushes a throwaway branch at `main`, installs from it the way users install from `main` today, moves the branch to this PR merged into `main`, and updates. Claude Code and Codex use their real CLIs and the README's commands. Cursor and Antigravity have no CLI that installs plugins, so their steps clone the branch from GitHub and follow their marketplace file to the package. The ChatGPT step zips Codex's package as a hand upload would, unpacks it, and checks OpenAI's rules (no symlinks, no lifecycle hooks, one MCP server, images under 5 MiB); the zip is deleted, never uploaded. A step fails if its client misses a change, gets a change under the same version, ends up on another version than `main` would publish, goes down a version, changes its MCP servers, or gets a manifest that isn't named `canva`, has no version, or lists a skill that is missing or misnamed. Every step runs even if an earlier one fails, and each deletes its branch. A pull request from a fork can't push branches, so there the job is skipped. Run one client yourself with `node scripts/publish-dry-run.mjs --repo <owner/name> --client <claude\|codex\|chatgpt\|cursor\|antigravity>` |
 
 ## Tests
 

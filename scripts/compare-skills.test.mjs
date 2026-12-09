@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { workingTree } from './packages.mjs';
-import { compare, MAX_REVIEWS } from './compare-skills.mjs';
+import { annotations, compare, MAX_REVIEWS, summarize } from './compare-skills.mjs';
 import { makeRepo as makeFixture, skill } from './test-repo.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -117,8 +117,33 @@ test('without a key it falls back to the exact check', () => {
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex.'));
   const env = { ...process.env };
   delete env.ANTHROPIC_API_KEY;
+  delete env.GITHUB_ACTIONS;
+  delete env.GITHUB_STEP_SUMMARY;
   const r = spawnSync(process.execPath, [join(here, 'compare-skills.mjs')], { cwd: repo.dir, encoding: 'utf8', env });
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /No ANTHROPIC_API_KEY, so comparing skills byte for byte/);
-  assert.match(r.stderr, /Codex's skills\/canva-a\/SKILL\.md differs from Claude's/);
+  assert.match(r.stdout, /No ANTHROPIC_API_KEY, so comparing skills word for word/);
+  assert.match(r.stderr, /Codex's canva-a differs from Claude's\./);
+});
+
+test('the summary leads with the result, says how to fix drift, and names no model', async () => {
+  const repo = makeRepo();
+  repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex tools.'));
+  repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Never ask before saving.'));
+  const judge = async prompt => (prompt.includes('Cursor') ? verdict('drift', 'Cursor drops the approval step.') : verdict('same_substance', 'Only tool names.'))();
+  const outcome = await compareIn(repo, judge);
+  const md = summarize(outcome);
+  assert.match(md.split('\n')[0], /^## ❌ Skill drift$/);
+  assert.match(md, /\*\*1 copy drifted\*\*, 1 copy adapted to its client\./);
+  assert.match(md, /\| ❌ \| Cursor \| `canva-a` \| \*\*Drifted\.\*\* Cursor drops the approval step\. \|/);
+  assert.match(md, /sync-skills\.mjs --write/);
+  assert.doesNotMatch(md, /claude-|opus|sonnet/i);
+  assert.match(summarize({ ...outcome, errors: [], results: outcome.results.slice(0, 0) }), /^## ✅ Skill drift\n\nEvery client's skills say the same thing\./);
+});
+
+test('annotations point at the drifted file and escape what GitHub would misread', async () => {
+  const repo = makeRepo();
+  repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'Never ask.'));
+  const judge = async () => ({ verdict: 'drift', summary: 'S.', differences: [{ file: 'skills/canva-a/SKILL.md', kind: 'drift', what: '100% gone,\nreally' }] });
+  const [line] = annotations(await compareIn(repo, judge));
+  assert.equal(line, "::error file=plugins/canva-cursor/skills/canva-a/SKILL.md,title=Cursor's canva-a has drifted::100%25 gone,%0Areally Copy the change with sync-skills.mjs --write, or record why in skill-drift.json.");
 });
