@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
-import type { Json } from './packages.ts';
+import type { Json } from '../scripts/packages.ts';
 
 const dirs: string[] = [];
 after(() => dirs.forEach(dir => rmSync(dir, { recursive: true, force: true })));

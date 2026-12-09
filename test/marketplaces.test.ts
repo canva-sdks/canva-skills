@@ -1,15 +1,15 @@
 // Every client's marketplace file follows that client's documented rules, points
 // at its own package, and agrees with the other clients' files and its manifest.
 //
-//   node --test scripts/marketplaces.test.ts
+//   node --test test/marketplaces.test.ts
 
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLIENTS, PLUGIN_NAME, loadClient, readJson, workingTree } from './packages.ts';
+import { CLIENTS, PLUGIN_NAME, loadClient, readJson, workingTree } from '../scripts/packages.ts';
 import { makeRepo, skill } from './test-repo.ts';
-import type { Tree, Json } from './packages.ts';
+import type { Tree, Json } from '../scripts/packages.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const KEBAB = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
@@ -98,7 +98,7 @@ const check = (dir: string) => inRepo(dir, () => marketplaceProblems(workingTree
 
 // The fixture repo, with marketplace files shaped like the real ones.
 function validRepo() {
-  const repo = makeRepo(join(here, 'sync-skills.ts'));
+  const repo = makeRepo(join(here, '../scripts/sync-skills.ts'));
   const description = 'Canva skills.';
   for (const c of CLIENTS) {
     repo.json(c.marketplace, m => {

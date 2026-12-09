@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc",
-    "test": "node --test scripts/*.test.ts"
+    "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.18.0",

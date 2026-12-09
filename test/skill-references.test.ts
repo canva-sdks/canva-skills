@@ -2,15 +2,15 @@
 // links to, must be inside that client's package: an install only has its own
 // folder.
 //
-//   node --test scripts/skill-references.test.ts
+//   node --test test/skill-references.test.ts
 
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLIENTS, loadClient, workingTree } from './packages.ts';
+import { CLIENTS, loadClient, workingTree } from '../scripts/packages.ts';
 import { makeRepo, skill } from './test-repo.ts';
-import type { Client, Tree, Loaded } from './packages.ts';
+import type { Client, Tree, Loaded } from '../scripts/packages.ts';
 import type { Repo } from './test-repo.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -93,13 +93,13 @@ test('every skill and file this repository references is in the package that nee
 });
 
 test('a skill that hands off to a skill its client doesn\'t ship fails', () => {
-  const repo = makeRepo(join(here, 'sync-skills.ts'));
+  const repo = makeRepo(join(here, '../scripts/sync-skills.ts'));
   repo.write('plugins/canva-antigravity/skills/canva-a/SKILL.md', skill('canva-a', 'Then hand off to canva-b.'));
   assert.match(inRepo(repo.dir, () => unreachable(workingTree())).join('\n'), /Antigravity's canva-a\/SKILL\.md hands off to canva-b, which Antigravity doesn't ship/);
 });
 
 test('a link to a file missing from the package fails, wherever the file is linked from', () => {
-  const repo = makeRepo(join(here, 'sync-skills.ts'));
+  const repo = makeRepo(join(here, '../scripts/sync-skills.ts'));
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'See [formats](references/formats.md).'));
   repo.write('plugins/canva-cursor/skills/canva-a/references/formats.md', 'Formats.\n');
   repo.write('plugins/canva-cursor/skills/canva-a/SKILL.md', skill('canva-a', 'See [formats](references/formats.md).'));
@@ -109,7 +109,7 @@ test('a link to a file missing from the package fails, wherever the file is link
 });
 
 test('a manifest that lists a skill the package doesn\'t have fails', () => {
-  const repo = makeRepo(join(here, 'sync-skills.ts'));
+  const repo = makeRepo(join(here, '../scripts/sync-skills.ts'));
   repo.json('plugins/canva/.claude-plugin/plugin.json', m => m.skills.push('./skills/canva-gone'));
   assert.match(inRepo(repo.dir, () => unreachable(workingTree())).join('\n'), /canva-gone/);
 });
@@ -126,7 +126,7 @@ test('every path in every client\'s manifest and marketplace entry is checked', 
     [r => r.json('.agents/plugins/marketplace.json', m => { m.plugins[0].logo = './assets/missing.svg'; }), /\.agents\/plugins\/marketplace\.json points to \.\/assets\/missing\.svg/],
   ];
   for (const [change, expected] of cases) {
-    const repo = makeRepo(join(here, 'sync-skills.ts'));
+    const repo = makeRepo(join(here, '../scripts/sync-skills.ts'));
     assert.deepEqual(inRepo(repo.dir, () => unreachable(workingTree())), []);
     change(repo);
     assert.match(inRepo(repo.dir, () => unreachable(workingTree())).join('\n'), expected);

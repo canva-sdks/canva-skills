@@ -2,7 +2,7 @@
 // so the install tests can add a git marketplace the way users add GitHub.
 // Prints the port it listens on, then serves until killed.
 //
-//   node scripts/git-http-server.ts <folder>
+//   node test/git-http-server.ts <folder>
 
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';

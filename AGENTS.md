@@ -127,7 +127,7 @@ that mentions it. Bump every client that ships it.
 ## Before you finish
 
 ```bash
-npx tsc && node --test scripts/check-packages.test.ts scripts/sync-skills.test.ts scripts/compare-skills.test.ts scripts/skill-references.test.ts scripts/marketplaces.test.ts
+npx tsc && node --test test/check-packages.test.ts test/sync-skills.test.ts test/compare-skills.test.ts test/skill-references.test.ts test/marketplaces.test.ts
 node scripts/sync-skills.ts
 node scripts/check-packages.ts --base origin/main
 ```

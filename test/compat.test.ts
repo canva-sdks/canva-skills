@@ -4,8 +4,8 @@
 // names, policy) must never change. What it delivers (skills, MCP config,
 // manifest) may change only along with a higher version.
 //
-//   node --test scripts/compat.test.ts                  # base: origin/main
-//   COMPAT_BASE=upstream/main node --test scripts/compat.test.ts
+//   node --test test/compat.test.ts                  # base: origin/main
+//   COMPAT_BASE=upstream/main node --test test/compat.test.ts
 
 import { execFileSync } from 'node:child_process';
 import { posix } from 'node:path';
@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
-import { compareVersions } from './packages.ts';
-import type { Json } from './packages.ts';
+import { compareVersions } from '../scripts/packages.ts';
+import type { Json } from '../scripts/packages.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

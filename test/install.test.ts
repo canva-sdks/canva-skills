@@ -3,7 +3,7 @@
 // GitHub, in throwaway homes. Skipped when a CLI is missing, unless
 // REQUIRE_CLIS is set (as in CI).
 //
-//   node --test scripts/install.test.ts
+//   node --test test/install.test.ts
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import type { ChildProcessByStdio } from 'node:child_process';
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempDir } from './test-repo.ts';
-import { CLIENTS, compareVersions, gitRef, loadClient } from './packages.ts';
+import { CLIENTS, compareVersions, gitRef, loadClient } from '../scripts/packages.ts';
 
 type Cli = 'claude' | 'codex';
 

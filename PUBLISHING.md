@@ -222,13 +222,13 @@ checks their types.
 
 ```bash
 npm install && npx tsc              # type-check every script
-node --test scripts/check-packages.test.ts
-node --test scripts/sync-skills.test.ts
-node --test scripts/compare-skills.test.ts
-node --test scripts/skill-references.test.ts
-node --test scripts/marketplaces.test.ts
-node --test scripts/compat.test.ts     # compares with origin/main; set COMPAT_BASE to change it
-node --test scripts/install.test.ts
+node --test test/check-packages.test.ts
+node --test test/sync-skills.test.ts
+node --test test/compare-skills.test.ts
+node --test test/skill-references.test.ts
+node --test test/marketplaces.test.ts
+node --test test/compat.test.ts     # compares with origin/main; set COMPAT_BASE to change it
+node --test test/install.test.ts
 ```
 
 - `check-packages.test.ts` builds a small repo with this layout for each

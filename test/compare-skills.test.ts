@@ -1,21 +1,21 @@
 // Tests for compare-skills.ts with a stand-in for Claude, so they need no key.
 //
-//   node --test scripts/compare-skills.test.ts
+//   node --test test/compare-skills.test.ts
 
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { workingTree } from './packages.ts';
-import { annotations, compare, MAX_REVIEWS, summarize } from './compare-skills.ts';
-import type { Difference, Judge } from './compare-skills.ts';
+import { workingTree } from '../scripts/packages.ts';
+import { annotations, compare, MAX_REVIEWS, summarize } from '../scripts/compare-skills.ts';
+import type { Difference, Judge } from '../scripts/compare-skills.ts';
 import { makeRepo as makeFixture, skill } from './test-repo.ts';
 import type { Repo } from './test-repo.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const makeRepo = () => {
-  const repo = makeFixture(join(here, 'compare-skills.ts'));
+  const repo = makeFixture(join(here, '../scripts/compare-skills.ts'));
   repo.write('skill-drift.json', { missing: [{ client: 'antigravity', skill: 'canva-b', reason: 'Not for Antigravity.' }], different: [] });
   return repo;
 };
@@ -146,7 +146,7 @@ test('without a key it falls back to the exact check', () => {
   delete env.GITHUB_ACTIONS;
   delete env.GITHUB_STEP_SUMMARY;
   delete env.BASE;
-  const r = spawnSync(process.execPath, [join(here, 'compare-skills.ts')], { cwd: repo.dir, encoding: 'utf8', env });
+  const r = spawnSync(process.execPath, [join(here, '../scripts/compare-skills.ts')], { cwd: repo.dir, encoding: 'utf8', env });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /No ANTHROPIC_API_KEY, so comparing skills word for word/);
   assert.match(r.stderr, /canva-a has drifted in Codex: skills\/canva-a\/SKILL\.md has 2 versions: Claude, Cursor and Antigravity; Codex\./);

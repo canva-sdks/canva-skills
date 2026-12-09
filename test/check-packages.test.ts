@@ -1,7 +1,7 @@
 // Tests for check-packages.ts. Each test builds a small repo with the same
 // layout as this one, commits it as the base, changes it, and runs the check.
 //
-//   node --test scripts/check-packages.test.ts
+//   node --test test/check-packages.test.ts
 
 import { spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { makeRepo as makeFixture, mcp, skill } from './test-repo.ts';
 import type { Repo } from './test-repo.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, 'check-packages.ts');
+const script = join(here, '../scripts/check-packages.ts');
 const makeRepo = () => makeFixture(script);
 
 const bump = (repo: Repo, path: string, version: string) => repo.json(path, m => (m.version = version));

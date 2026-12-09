@@ -363,8 +363,11 @@ canva-skills/
 ├── skill-drift.json                      # Where a host's skills are meant to differ, and why
 ├── scripts/publish-dry-run.ts           # Rehearses a merge on GitHub for every client
 ├── scripts/packages.ts                  # What each client ships, shared with the tests
-├── scripts/*.test.ts                    # Check tests, install-route compat tests, and real-CLI install tests
-├── scripts/git-http-server.ts           # Serves a repo over HTTP git for the install tests
+├── test/                             # Script tests; outside plugins/, so never packaged
+│   ├── *.test.ts                     # Check tests, install-route compat tests, and real-CLI install tests
+│   ├── test-repo.ts                  # Builds small fixture repos for the tests
+│   └── git-http-server.ts            # Serves a repo over HTTP git for the install tests
+├── package.json, tsconfig.json       # TypeScript and the SDK, for the type check and the skill review
 ├── .github/workflows/check-packages.yml
 ├── .agents/plugins/                      # Codex marketplace entrypoint
 │   ├── README.md
