@@ -28,7 +28,7 @@ This file holds only what the other docs do not. Read these first:
 | Claude | `plugins/canva/` | `.claude-plugin/plugin.json` | the ones its manifest lists |
 | Codex | `plugins/canva-codex/` | `.codex-plugin/plugin.json` | every folder in `skills/` |
 | Cursor | `plugins/canva-cursor/` | `.cursor-plugin/plugin.json` | every folder in `skills/` |
-| Antigravity | `plugins/canva-antigravity/` | `plugin.json` | every folder in `skills/` |
+| Antigravity | `plugins/canva-antigravity/` | `plugin.json` | the ones its manifest lists |
 
 Each package is installed on its own, so a skill can only use files and hand
 off to skills that are in the same package.
@@ -86,6 +86,9 @@ to change before you make them.
   manifest, the files it points to, the skills it loads, and the MCP config.
   READMEs and drafts don't count. A patch bump is enough. Don't bump a client
   to match another; versions are per client.
+- **Two manifests list skills by name.** Adding, renaming or removing a skill
+  in Claude or Antigravity means updating that client's manifest too. Codex
+  and Cursor load every folder in `skills/` on their own.
 - **A skill's folder name is its name.** `name:` in its `SKILL.md`
   frontmatter must match the folder.
 - **Skills stay the same for every client.** Make the copies match before you
@@ -121,7 +124,7 @@ matches again. Bump that client.
 ### Ship a skill to some clients only
 
 1. Put the folder in the `skills/` of each client that should have it. Add it
-   to Claude's manifest if Claude gets it.
+   to Claude's and Antigravity's manifests if they get it.
 2. For each client that leaves it out, add a `missing` entry:
 
    ```json
@@ -138,8 +141,8 @@ entry, add the `missing` entry, and bump that client.
 
 1. Draft it in `plugins/canva/inactive-skills/<name>/`.
 2. Suggest which clients should get it, as above. Copy it into the `skills/`
-   of each one, written for that client, and list it in Claude's
-   manifest if Claude gets it. Adding it to Claude is a Claude
+   of each one, written for that client, and list it in Claude's and
+   Antigravity's manifests if they get it. Adding it to Claude is a Claude
    release.
 3. Record `missing` for the clients that leave it out, bump the rest, and add
    it to the README.
@@ -185,7 +188,7 @@ Run the client's validator when you change its package. CI runs all three:
 ```bash
 claude plugin validate --strict plugins/canva
 claude plugin validate --strict .
-agy plugin validate --strict plugins/canva-antigravity
+agy plugin validate plugins/canva-antigravity
 ```
 
 If a validator isn't installed, say which one you skipped. Load a package to
@@ -207,18 +210,19 @@ what `check-packages.ts` reports:
 for f in .claude-plugin/marketplace.json .cursor-plugin/marketplace.json .antigravity-plugin/marketplace.json plugins/canva/.claude-plugin/plugin.json plugins/canva-codex/.codex-plugin/plugin.json plugins/canva-cursor/.cursor-plugin/plugin.json plugins/canva-antigravity/plugin.json; do printf '%s %s\n' "$(jq -r '.version // .metadata.version' "$f")" "$f"; done
 ```
 
-Check that Claude's manifest lists every skill in its package, and that each
-folder matches its `name` in every package. The tests cover both:
-`skill-references.test.ts` checks names, and `check-packages.ts` fails on a
-skill missing from Claude's manifest. This prints the same in one place:
+Check that Claude's and Antigravity's manifests list every skill in their
+packages, and that each folder matches its `name` in every package. The tests
+cover both: `skill-references.test.ts` checks names, and `check-packages.ts`
+fails on a skill missing from a manifest that lists skills. This prints the
+same in one place:
 
 ```bash
 python3 -I - <<'EOF'
 import glob, json, os, re
-manifest = "plugins/canva/.claude-plugin/plugin.json"
-dirs = set(os.listdir("plugins/canva/skills"))
-listed = {os.path.basename(p) for p in json.load(open(manifest))["skills"]}
-print(manifest, "missing:", sorted(dirs - listed), "extra:", sorted(listed - dirs))
+for pkg, manifest in [("plugins/canva", ".claude-plugin/plugin.json"), ("plugins/canva-antigravity", "plugin.json")]:
+    dirs = set(os.listdir(f"{pkg}/skills"))
+    listed = {os.path.basename(p) for p in json.load(open(f"{pkg}/{manifest}"))["skills"]}
+    print(f"{pkg}/{manifest}", "missing:", sorted(dirs - listed), "extra:", sorted(listed - dirs))
 for path in sorted(glob.glob("plugins/*/skills/*/SKILL.md")):
     folder = os.path.basename(os.path.dirname(path))
     name = re.search(r"^name:\s*(\S+)", open(path, encoding="utf-8").read(), re.M).group(1)
