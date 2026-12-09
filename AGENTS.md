@@ -1,25 +1,21 @@
 # AGENTS.md
 
-These notes are for coding agents changing this repository's skills. If you
-are only using Canva's skills, ignore them. `CLAUDE.md` imports this file; keep
-shared guidance here, not there.
-
-Each host has its own package, with its own copy of every skill it ships,
-written for that host's tools. Nothing is shared: changing one host's copy
-changes only that host.
-Whatever lands on `main` is what users install, so treat every merge as a
-release of the skill text.
+Guidance for coding agents working in this repository. `CLAUDE.md` imports this
+file; keep shared guidance here, not there.
 
 This file holds only what the other docs do not. Read these first:
 
 - [README.md](README.md): what the repo is, the host layout, the active and
   inactive skills, and install steps.
-- Section 6 of `canva-agent-guide`, in any host's copy (for example
-  [Claude's](plugins/canva/skills/canva-agent-guide/SKILL.md)): how to write
-  or change a skill, with a template and a checklist.
-- The `README.md` in a host folder (`.claude-plugin/`,
-  `.agents/plugins/`, `.cursor-plugin/`, `.antigravity-plugin/`, `.cursor/`)
-  before changing that host's files.
+- Section 6 of
+  [`canva-agent-guide`](plugins/canva/skills/canva-agent-guide/SKILL.md): how
+  to write or change a skill, with a template and a checklist.
+- The `README.md` in a host folder (`.claude-plugin/`, `.agents/plugins/`,
+  `.cursor-plugin/`, `.antigravity-plugin/`, `.cursor/`) before changing that
+  host's files.
+
+Whatever lands on `main` is what users install, so treat every merge as a
+release of the skill text.
 
 ## Layout
 
@@ -32,6 +28,42 @@ This file holds only what the other docs do not. Read these first:
 
 Each package is installed on its own, so a skill can only use files and hand
 off to skills that are in the same package.
+
+## Invariants
+
+- **One package per host.** Each host has its own copy of every skill it
+  ships, in its package's `skills/` folder (see [Layout](#layout)). Changing
+  one host's copy changes only that host.
+- **Two manifests list skills by name.** Adding, renaming or removing an active
+  skill means updating `plugins/canva/.claude-plugin/plugin.json` and the
+  Antigravity manifest `plugins/canva-antigravity/plugin.json`. Codex and Cursor discover
+  `./skills/` on their own.
+- **Keep symlinks intact.** `.cursor/skills` and `plugins/canva-cursor/.cursor/skills`
+  are symlinks to Cursor's skills folder. Do not replace them with copies.
+- **Versions change only in a release pull request.** Feature pull requests
+  leave every `version` alone. See [Releasing](#releasing).
+- **Keep `[skill:<name>]` tags.** Skills that require this `user_intent`
+  prefix must keep it on every Canva tool call, including repeat and repair
+  calls. Do not put the user's raw prompt in `user_intent`.
+- **Shared reference files stay identical.** `references/publish-links.md`
+  exists in four skills. Change all copies together.
+- **What Claude loads is a Claude release.** Merging a change to Claude's
+  manifest, `.mcp.json` or skills in `plugins/canva/`, or to `.claude-plugin/`,
+  releases Claude. Leave them alone unless the change is a Claude release. Its
+  README and `inactive-skills/` can change without one.
+- **A skill's folder name is its name.** `name:` in its `SKILL.md`
+  frontmatter must match the folder.
+- **Skills stay the same for every host.** Make the copies match before you
+  reach for `skill-drift.json`, and add an entry only when a host can't take
+  the change and the user agrees. Recorded today: Antigravity's
+  `canva-social-media-campaign` keeps its narrative video steps in
+  `references/narrative-video.md`, because Antigravity reads only the first
+  24,000 bytes of a `SKILL.md` body.
+- **Every difference between copies needs a reason.** A copy may be worded for
+  its host (its tools, commands and UI, or a step it does another way)
+  without a record. A copy that gives users different features needs a
+  `skill-drift.json` entry, or the change is drift.
+- **Drafts go in `plugins/canva/inactive-skills/`.** No host loads them.
 
 ## When you change a skill, suggest it for the other hosts
 
@@ -71,40 +103,6 @@ For a change that touches several skills, such as a renamed tool or a new
 approval step, find every copy with `grep -rl '<text>' plugins/*/skills`. Show
 the user the skills and hosts it would change, as one table, and ask which
 to change before you make them.
-
-## Invariants
-
-- **What Claude loads is a Claude release.** Merging a change to Claude's
-  manifest, `.mcp.json` or skills in `plugins/canva/`, or to `.claude-plugin/`,
-  releases Claude. Leave them alone unless the change is a Claude release. Its
-  README and `inactive-skills/` can change without one.
-- **Versions change only in a release pull request.** Feature pull requests
-  leave every `version` alone. See [Releasing](#releasing).
-- **Two manifests list skills by name.** Adding, renaming or removing a skill
-  in Claude or Antigravity means updating that host's manifest too. Codex
-  and Cursor load every folder in `skills/` on their own.
-- **A skill's folder name is its name.** `name:` in its `SKILL.md`
-  frontmatter must match the folder.
-- **Skills stay the same for every host.** Make the copies match before you
-  reach for `skill-drift.json`, and add an entry only when a host can't take
-  the change and the user agrees. Recorded today: Antigravity's
-  `canva-social-media-campaign` keeps its narrative video steps in
-  `references/narrative-video.md`, because Antigravity reads only the first
-  24,000 bytes of a `SKILL.md` body.
-- **Every difference between copies needs a reason.** A copy may be worded for
-  its host (its tools, commands and UI, or a step it does another way)
-  without a record. A copy that gives users different features needs a
-  `skill-drift.json` entry, or the change is drift.
-- **Keep `[skill:<name>]` tags.** Skills that require this `user_intent`
-  prefix must keep it on every Canva tool call, including repeat and repair
-  calls. Don't put the user's raw prompt in `user_intent`.
-- **Shared reference files stay identical.** `references/publish-links.md` is
-  in four skills in every package. Change all of them together: the checks
-  compare one file across hosts, not across skills.
-- **Keep symlinks intact.** `.cursor/skills` and
-  `plugins/canva-cursor/.cursor/skills` link to Cursor's `skills/` folder.
-  Don't replace them with copies.
-- **Drafts go in `plugins/canva/inactive-skills/`.** No host loads them.
 
 ## Other changes
 
@@ -147,10 +145,11 @@ Rename the folder and its `name:` in every host's copy. Update the
 manifests that list it, its entries in `skill-drift.json`, and every skill
 that mentions it.
 
+
 ## Verification
 
-There is no `bin/verify` or test runner. Run these from the repository root
-before handing off a change:
+There is no `bin/verify`. Run these from the repository root before handing
+off a change.
 
 ```bash
 npx tsc && node --test test/check-packages.test.ts test/sync-skills.test.ts test/compare-skills.test.ts test/skill-references.test.ts test/marketplaces.test.ts
@@ -180,10 +179,17 @@ node scripts/check-packages.ts --base origin/main
 | `links to <path>, which isn't in its package` | Copy the file into that host's skill, or drop the link |
 | `has drifted in <clients>` | Make the copies offer the same features, or record why one differs |
 
+
+Check every tracked JSON file parses:
+
+```bash
+for f in $(git ls-files '*.json'); do jq empty "$f" || echo "INVALID $f"; done
+```
+
 Run the validator for each host whose manifest lists the skill you changed.
 Claude and Antigravity list skills by name, so a skill can be in one and not
-the other. Codex and Cursor load every folder in their `skills/` and have no
-validator here. To see which manifests list a skill:
+the other. Codex and Cursor load every folder under their package's `skills/`
+and have no validator here. To see which manifests list a skill:
 
 ```bash
 grep -l 'skills/canva-<name>"' plugins/canva/.claude-plugin/plugin.json plugins/canva-antigravity/plugin.json
@@ -200,48 +206,42 @@ claude plugin validate ./plugins/canva
 claude plugin validate .
 ```
 
-If `plugins/canva-antigravity/plugin.json` lists it, or you changed an
-Antigravity manifest, run the Antigravity CLI:
+If `plugins/canva-antigravity/plugin.json` lists it, or you changed an Antigravity
+manifest, run the Antigravity CLI:
 
 ```bash
 agy plugin validate ./plugins/canva-antigravity
 ```
 
-If a validator isn't installed, say which one you skipped. Load a package to
-try a skill end to end, for example `claude --plugin-dir ./plugins/canva`.
+If a validator is not installed, say which one you skipped.
 
-Check every tracked JSON file parses. The checks above parse the manifests,
-MCP configs, marketplace files and `skill-drift.json`, but not the rest, such
-as `package.json`:
-
-```bash
-for f in $(git ls-files '*.json'); do jq empty "$f" || echo "INVALID $f"; done
-```
-
-Check that Claude's and Antigravity's manifests list every skill in their
-packages, and that each folder matches its `name` in every package. The tests
-cover both: `skill-references.test.ts` checks names, and `check-packages.ts`
-fails on a skill missing from a manifest that lists skills. This prints the
-same in one place:
+Check that every active skill is in both manifests that list skills, and that
+each folder matches its `name`:
 
 ```bash
 python3 -I - <<'EOF'
-import glob, json, os, re
-for pkg, manifest in [("plugins/canva", ".claude-plugin/plugin.json"), ("plugins/canva-antigravity", "plugin.json")]:
-    dirs = set(os.listdir(f"{pkg}/skills"))
-    listed = {os.path.basename(p) for p in json.load(open(f"{pkg}/{manifest}"))["skills"]}
-    print(f"{pkg}/{manifest}", "missing:", sorted(dirs - listed), "extra:", sorted(listed - dirs))
-for path in sorted(glob.glob("plugins/*/skills/*/SKILL.md")):
-    folder = os.path.basename(os.path.dirname(path))
-    name = re.search(r"^name:\s*(\S+)", open(path, encoding="utf-8").read(), re.M).group(1)
-    if name != folder:
-        print("name mismatch:", path, "!=", name)
+import json, os, re
+for root, manifest in [("plugins/canva/skills", "plugins/canva/.claude-plugin/plugin.json"), ("plugins/canva-antigravity/skills", "plugins/canva-antigravity/plugin.json")]:
+    dirs = set(os.listdir(root))
+    listed = {os.path.basename(p) for p in json.load(open(manifest))["skills"]}
+    print(manifest, "missing:", sorted(dirs - listed), "extra:", sorted(listed - dirs))
+for root in ["plugins/canva/skills", "plugins/canva-codex/skills", "plugins/canva-cursor/skills", "plugins/canva-antigravity/skills"]:
+    for d in sorted(os.listdir(root)):
+        name = re.search(r"^name:\s*(\S+)", open(f"{root}/{d}/SKILL.md", encoding="utf-8").read(), re.M).group(1)
+        if name != d:
+            print("name mismatch:", f"{root}/{d}", "!=", name)
 EOF
+```
+
+Load the package in Claude Code to try a skill end to end:
+
+```bash
+claude --plugin-dir ./plugins/canva
 ```
 
 These checks cover structure only. Whether a skill works needs a real run
 against the Canva MCP server with a signed-in Canva account; say so when you
-haven't done that run.
+have not done that run.
 
 ## Releasing
 
@@ -253,8 +253,8 @@ Cut a release only when a maintainer asks for one:
 
 1. Pick a version higher than every version in the manifests.
 2. In one pull request that changes nothing else, set that version in every
-   file the command below lists: the four `plugin.json` manifests, one in each
-   host's package, and the `metadata.version` of the Claude, Cursor and
+   file the command below lists: the four `plugin.json` manifests, one in
+   each package under `plugins/`, and the `metadata.version` of the Claude, Cursor and
    Antigravity marketplace catalogs.
 3. Run the checks under [Verification](#verification), then check that every
    manifest prints the same version:
