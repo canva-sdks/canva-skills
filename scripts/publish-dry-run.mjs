@@ -195,10 +195,11 @@ const registered = (manifest, files) =>
     : [...new Set(Object.keys(files).filter(f => f.startsWith('skills/')).map(f => `skills/${f.split('/')[1]}`))];
 
 // What the client reads of an install. Files it never reads may come and go under one version.
-const loaded = (got, client) => {
-  const keep = [client.manifest, client.mcp, ...got.skills, ...manifestPaths(got.manifest)];
-  return Object.fromEntries(Object.entries(got.files).filter(([f]) => keep.some(p => f === p || f.startsWith(`${p}/`))));
+const loaded = (files, manifest, client) => {
+  const keep = [client.manifest, client.mcp, ...registered(manifest, files), ...manifestPaths(manifest)];
+  return Object.fromEntries(Object.entries(files).filter(([f]) => keep.some(p => f === p || f.startsWith(`${p}/`))));
 };
+const differing = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(f => a[f] !== b[f]).slice(0, 5).join(', ');
 
 // What a client would refuse or break on, read from what it installed.
 function invalid(got) {
@@ -246,14 +247,17 @@ try {
     const was = before[id];
     const now = installed(client);
     const want = published(client, head);
-    const changed = !sameContent(loaded(now, client), loaded(was, client));
+    const [nowLoads, wasLoads] = [loaded(now.files, now.manifest, client), loaded(was.files, was.manifest, client)];
+    const wantLoads = loaded(want.files, JSON.parse(git('show', `${head}:${want.dir}/${client.manifest}`)), client);
+    const changed = !sameContent(nowLoads, wasLoads);
     const order = compareVersions(now.version, was.version);
     const problems = [...invalid(now), ...(client.rules?.(now) ?? [])];
     if (now.version !== want.version) problems.push(`has ${now.version}, but main would publish ${want.version}`);
-    if (!sameContent(now.files, want.files)) problems.push(`its files differ from ${want.dir} after the merge`);
+    // An install that keeps its version isn't refreshed, so it may still hold files the client never reads.
+    if (!sameContent(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)) problems.push(`its files differ from ${want.dir} after the merge: ${differing(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)}`);
     if (order < 0) problems.push(`goes down from ${was.version}`);
-    if (changed && order === 0) problems.push(`loads different files under the same version ${now.version}`);
-    if (!changed && order === 0 && !sameContent(published(client, base).files, want.files)) {
+    if (changed && order === 0) problems.push(`loads different files under the same version ${now.version}: ${differing(nowLoads, wasLoads)}`);
+    if (!changed && order === 0 && !sameContent(nowLoads, wantLoads)) {
       problems.push(`keeps ${now.version} and misses this change`);
     }
     if (servers(now.mcp) !== servers(was.mcp)) problems.push(`its MCP servers change from ${servers(was.mcp)} to ${servers(now.mcp)}`);
