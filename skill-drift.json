@@ -12,5 +12,11 @@
       "reason": "Antigravity's manifest has left this skill out since Antigravity was added; this split keeps that as it was."
     }
   ],
-  "different": []
+  "different": [
+    {
+      "client": "antigravity",
+      "file": "canva-social-media-campaign",
+      "reason": "Antigravity loads only the first 24,000 bytes of a SKILL.md body, so its copy keeps the narrative video steps in references/narrative-video.md. Users get the same steps."
+    }
+  ]
 }

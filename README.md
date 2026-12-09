@@ -56,7 +56,7 @@ Each host entrypoint folder has a small README with setup notes for that host.
 
 ## Active Plugin Skills
 
-These skills are in every host's package. Antigravity's manifest leaves out
+These skills are in every host's package, except that Antigravity's leaves out
 `canva-agent-guide` and `canva-template-autofill-setup`.
 
 ### canva-resize-for-social-media

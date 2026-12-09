@@ -14,7 +14,7 @@ changes only that client. [PUBLISHING.md](PUBLISHING.md) has the background.
 | Claude | `plugins/canva/` | `.claude-plugin/plugin.json` | the ones its manifest lists |
 | Codex | `plugins/canva-codex/` | `.codex-plugin/plugin.json` | every folder in `skills/` |
 | Cursor | `plugins/canva-cursor/` | `.cursor-plugin/plugin.json` | every folder in `skills/` |
-| Antigravity | `plugins/canva-antigravity/` | `plugin.json` | the ones its manifest lists |
+| Antigravity | `plugins/canva-antigravity/` | `plugin.json` | every folder in `skills/` |
 
 Each package is installed on its own, so a skill can only use files and hand
 off to skills that are in the same package.
@@ -89,7 +89,7 @@ matches again. Bump that client.
 ### Ship a skill to some clients only
 
 1. Put the folder in the `skills/` of each client that should have it. Add it
-   to the manifest of Claude or Antigravity if they get it.
+   to Claude's manifest if Claude gets it.
 2. For each client that leaves it out, add a `missing` entry:
 
    ```json
@@ -106,8 +106,8 @@ entry, add the `missing` entry, and bump that client.
 
 1. Draft it in `plugins/canva/inactive-skills/<name>/`.
 2. Suggest which clients should get it, as above. Copy it into the `skills/`
-   of each one, written for that client, and list it in Claude's and
-   Antigravity's manifests if they get it. Adding it to Claude is a Claude
+   of each one, written for that client, and list it in Claude's
+   manifest if Claude gets it. Adding it to Claude is a Claude
    release.
 3. Record `missing` for the clients that leave it out, bump the rest, and add
    it to the README.
