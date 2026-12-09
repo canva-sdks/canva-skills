@@ -1,7 +1,10 @@
-# Canva Plugin Package
+# Canva plugin for Claude
 
-This folder is the shared Canva plugin package used by Antigravity, Claude, Cursor, and
-Codex. It contains the host-specific plugin manifests, MCP registration, and
-the active `skills/` directory.
+This folder is Claude's package: Claude Code and the Claude directory install
+it. It holds Claude's manifest (`.claude-plugin/plugin.json`), its MCP server
+(`.mcp.json`) and the skills it ships (`skills/`). `inactive-skills/` holds
+drafts that no client loads.
 
-See the repository root [README.md](../../README.md) for install instructions.
+The other clients have their own packages in `plugins/canva-codex/`,
+`plugins/canva-cursor/` and `plugins/canva-antigravity/`. See the repository
+root [README.md](../../README.md) for install instructions.

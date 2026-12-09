@@ -31,9 +31,8 @@ to be there (see [PUBLISHING.md](PUBLISHING.md#keeping-skills-in-sync)):
 | Antigravity | `plugins/canva-antigravity/` | `plugin.json` |
 
 Claude keeps the `plugins/canva/` path because the Claude directory reads its
-manifest from there. Claude's package is unchanged from before the split, so it
-still holds the other hosts' old manifests; no host reads them now, and they can
-go in Claude's next release. Every package installs under the plugin name `canva`.
+manifest from there. What Claude loads from it is unchanged by the split. Every
+package installs under the plugin name `canva`.
 
 Each package has its own version, so a change can be released to one host
 without the others. See [PUBLISHING.md](PUBLISHING.md) for why and how.

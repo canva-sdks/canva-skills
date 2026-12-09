@@ -59,12 +59,11 @@ to change before you make them.
 
 ## Rules
 
-- **Claude's package is a Claude release.** Merging any change to
-  `plugins/canva/` or `.claude-plugin/` releases Claude. Leave both alone
-  unless the change is a Claude release, and note Claude fixes that can wait
-  in PUBLISHING.md for its next release. Don't edit the old manifests left in
-  `plugins/canva/` (`.codex-plugin/`, `.cursor-plugin/`, `.cursor/`,
-  `plugin.json`, `mcp_config.json`): no client reads them.
+- **What Claude loads is a Claude release.** Merging a change to Claude's
+  manifest, `.mcp.json` or skills in `plugins/canva/`, or to `.claude-plugin/`,
+  releases Claude. Leave them alone unless the change is a Claude release, and
+  note Claude fixes that can wait in PUBLISHING.md for its next release. Its
+  README and `inactive-skills/` can change without one.
 - **Bump only the clients whose loaded files changed.** That means the
   manifest, the files it points to, the skills it loads, and the MCP config.
   READMEs and drafts don't count. A patch bump is enough. Don't bump a client
