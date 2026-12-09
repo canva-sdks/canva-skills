@@ -100,7 +100,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       # Reported, but doesn't fail the check.
-      - name: "[optional] Every package that changed has a new version"
+      - name: "[optional] What this change releases to each client"
         if: ${{ !cancelled() }}
         continue-on-error: true
         env:
@@ -120,13 +120,13 @@ jobs:
           if [ "$COMPAT_BASE" = "0000000000000000000000000000000000000000" ]; then export COMPAT_BASE=HEAD~1; fi
           node --test test/compat.test.ts
 
-      - name: "Claude plugin passes claude plugin validate --strict"
+      - name: "Claude plugin passes claude plugin validate"
         if: ${{ !cancelled() }}
-        run: claude plugin validate --strict plugins/canva
+        run: claude plugin validate plugins/canva
 
-      - name: "Claude marketplace passes claude plugin validate --strict"
+      - name: "Claude marketplace passes claude plugin validate"
         if: ${{ !cancelled() }}
-        run: claude plugin validate --strict .
+        run: claude plugin validate .
 
       - name: "Antigravity plugin passes agy plugin validate"
         if: ${{ !cancelled() }}

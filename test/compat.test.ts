@@ -2,7 +2,7 @@
 // today. For each route it resolves what the client receives on the base
 // branch (main) and on HEAD. The route itself (paths, marketplace and plugin
 // names, policy) must never change. What it delivers (skills, MCP config,
-// manifest) may change only along with a higher version.
+// manifest) may change under the same version; the release PR bumps it.
 //
 //   node --test test/compat.test.ts                  # base: origin/main
 //   COMPAT_BASE=upstream/main node --test test/compat.test.ts
@@ -174,7 +174,7 @@ const head = snapshot('HEAD');
 const withoutVersion = ({ version: _, ...rest }: Json) => rest;
 
 for (const [route, resolve] of Object.entries(ROUTES)) {
-  test(`${route}: still works, and changes only with a new version`, t => {
+  test(`${route}: still works, and its version never goes down`, t => {
     const before = resolve(base);
     const after = resolve(head);
 
@@ -188,8 +188,8 @@ for (const [route, resolve] of Object.entries(ROUTES)) {
     const changed = !isDeepStrictEqual(delivered(after), delivered(before));
     t.diagnostic(changed ? 'delivers something different from the base' : 'delivers exactly what the base does');
     if (!before.manifest) {
-      // Cursor's project folders have no version of their own; they change with the Cursor package's.
-      if (changed) assert.ok(compareVersions(after.follows, before.follows) > 0, `this changes what the route delivers but Cursor stays ${after.follows}`);
+      // Cursor's project folders have no version of their own; they follow the Cursor package's.
+      assert.ok(compareVersions(after.follows, before.follows) >= 0, `Cursor goes down from ${before.follows} to ${after.follows}`);
       return;
     }
     const seen = highestVersion(base, before.dir, before.client);
@@ -197,9 +197,8 @@ for (const [route, resolve] of Object.entries(ROUTES)) {
       compareVersions(after.manifest.version, seen) >= 0,
       `version ${after.manifest.version} is below ${seen}, which some clients show for this package today`,
     );
-    const order = compareVersions(after.manifest.version, before.manifest.version);
-    if (changed && order === 0) {
-      assert.deepEqual(delivered(after), delivered(before), `this changes what the route delivers but keeps version ${after.manifest.version}`);
+    if (changed && compareVersions(after.manifest.version, before.manifest.version) === 0) {
+      t.diagnostic(`keeps ${after.manifest.version}; the change waits for a release`);
     }
   });
 }

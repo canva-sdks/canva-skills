@@ -257,6 +257,7 @@ if (unknown.length) {
 const chosen = Object.entries(CLIENTS).filter(([id]) => !only.length || only.includes(id));
 const rows: string[][] = [];
 const errors: string[] = [];
+const notes: string[] = [];
 console.log(`Dry run: main moves ${base.slice(0, 7)} -> ${head.slice(0, 7)} on ${repo}, via branch ${branch}\n`);
 git('push', '-q', remote, `${base}:refs/heads/${branch}`);
 try {
@@ -279,13 +280,13 @@ try {
     const order = compareVersions(now.version, was.version);
     const problems = [...invalid(now), ...(client.rules?.(now) ?? [])];
     if (now.version !== want.version) problems.push(`has ${now.version}, but main would publish ${want.version}`);
+    // Versions change only in a release PR, so a change under the same version waits for one.
+    const waits = order === 0 && !sameContent(wasLoads, wantLoads);
     // An install that keeps its version isn't refreshed, so it may still hold files the client never reads.
-    if (!sameContent(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)) problems.push(`its files differ from ${want.dir} after the merge: ${differing(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)}`);
+    if (!waits && !sameContent(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)) problems.push(`its files differ from ${want.dir} after the merge: ${differing(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)}`);
     if (order < 0) problems.push(`goes down from ${was.version}`);
-    if (changed && order === 0) problems.push(`loads different files under the same version ${now.version}: ${differing(nowLoads, wasLoads)}`);
-    if (!changed && order === 0 && !sameContent(nowLoads, wantLoads)) {
-      problems.push(`keeps ${now.version} and misses this change`);
-    }
+    if (!waits && changed && order === 0) problems.push(`loads different files under the same version ${now.version}: ${differing(nowLoads, wasLoads)}`);
+    if (waits) notes.push(`${client.name} keeps ${now.version}; this change waits for a release: ${differing(wantLoads, wasLoads)}`);
     if (servers(now.mcp) !== servers(was.mcp)) problems.push(`its MCP servers change from ${servers(was.mcp)} to ${servers(now.mcp)}`);
     const [skillsBefore, skillsAfter] = [new Set(was.skills.map(s => s.slice(7))), new Set(now.skills.map(s => s.slice(7)))];
     const lost = [...skillsBefore].filter(s => !skillsAfter.has(s));
@@ -297,7 +298,7 @@ try {
       ...(lost.length ? [`-${lost.join(', -')}`] : []),
       `${editedSkills.length} edited`,
     ].join(', ');
-    rows.push([client.name, client.how ?? (client.install ? 'real CLI' : 'git clone + marketplace'), was.version, now.version, skills, problems.length ? 'FAIL' : 'ok']);
+    rows.push([client.name, client.how ?? (client.install ? 'real CLI' : 'git clone + marketplace'), was.version, now.version, skills, problems.length ? 'FAIL' : waits ? 'ok, waits for a release' : 'ok']);
     for (const p of problems) errors.push(`${client.name} ${p}`);
   }
 } finally {
@@ -309,10 +310,11 @@ const header = ['client', 'installed with', 'published now', 'after merge', 'wha
 const widths = header.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
 const table = [header, ...rows].map(r => r.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd()).join('\n');
 console.log(table);
+if (notes.length) console.log(`\n${notes.join('\n')}`);
 if (errors.length) console.log(`\n${errors.join('\n')}`);
 if (process.env.GITHUB_STEP_SUMMARY) {
   const items = rows.map(([name, how, from, to, skills, result]) =>
-    `- ${result === 'ok' ? '✅' : '❌'} **${name}** (${how}): ${from === to ? `stays on ${to}` : `${from} → ${to}`}, ${skills}`);
+    `- ${result.startsWith('ok') ? '✅' : '❌'} **${name}** (${how}): ${from === to ? `stays on ${to}` : `${from} → ${to}`}, ${skills}`);
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, [...items, ...errors.map(e => `  - ❌ ${e}`)].join('\n') + '\n');
 }
 process.exit(errors.length ? 1 : 0);

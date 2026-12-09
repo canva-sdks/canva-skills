@@ -157,7 +157,7 @@ test('a Codex version bump reaches Codex only', { skip }, () => {
   const before = { claude: w.installed('claude').version, codex: w.installed('codex').version };
 
   w.edit(`${PACKAGES.codex}/${FLYER}`, '\nCodex only: share the edit link.\n');
-  assert.equal(w.check().status, 1, 'the check blocks the change until Codex is bumped');
+  assert.equal(w.check().status, 0, 'an unbumped change passes; it waits for a release');
   w.bump('codex', nextMinor(before.codex));
   assert.equal(w.check().status, 0, w.check().stdout);
   w.merge('Codex only: share the edit link');
@@ -188,8 +188,8 @@ test('a Claude version bump reaches Claude only', { skip }, () => {
   assert.doesNotMatch(w.installed('codex').read(FLYER), /Claude only/);
 });
 
-// Why the check insists on a bump. Claude never ships a change that keeps its
-// version; Codex ships it anyway, so the version stops saying what users have.
+// Until a release PR bumps the version, Claude users keep the old files and
+// Codex users get the change under the same version.
 test('without a bump, Claude users never get a change and Codex users get it unannounced', { skip }, () => {
   const w = world();
   w.installFrom();

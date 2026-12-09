@@ -21,7 +21,7 @@ Each host gets its own plugin package with its own copy of the skills, so a
 skill can change for one host without changing it for the others. The copies
 may be adapted to their host but must say the same thing; CI has Claude
 review copies that differ, and `skill-drift.json` records drift that is meant
-to be there (see [PUBLISHING.md](PUBLISHING.md#keeping-skills-in-sync)):
+to be there (see [AGENTS.md](AGENTS.md)):
 
 | Host | Plugin package | Manifest |
 | --- | --- | --- |
@@ -34,8 +34,8 @@ Claude keeps the `plugins/canva/` path because the Claude directory reads its
 manifest from there. What Claude loads from it is unchanged by the split. Every
 package installs under the plugin name `canva`.
 
-Each package has its own version, so a change can be released to one host
-without the others. See [PUBLISHING.md](PUBLISHING.md) for why and how.
+Each package has its own version in its manifest. Versions change only in a
+release pull request; see [AGENTS.md](AGENTS.md#releasing).
 
 To see where hosts differ, compare their skill folders:
 
@@ -356,7 +356,7 @@ Works in Claude, Cursor, and Codex.
 canva-skills/
 ├── LICENSE
 ├── README.md
-├── PUBLISHING.md                         # Releasing to each client, and why
+├── AGENTS.md                             # Notes for coding agents changing the skills
 ├── scripts/check-packages.ts            # Package and version check, run in CI
 ├── scripts/compare-skills.ts            # Claude reviews skill copies that differ, run in CI
 ├── scripts/sync-skills.ts               # Copies a skill change to every host

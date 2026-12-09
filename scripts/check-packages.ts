@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Checks each client's plugin package, and that a client's version goes up
-// whenever what it ships changes.
+// Checks each client's plugin package, and reports what a change releases to
+// each client. A change without a new version waits for the release PR.
 //
 //   node scripts/check-packages.ts                 # check the working tree
 //   node scripts/check-packages.ts --base main     # also compare with main
@@ -81,18 +81,12 @@ for (const client of CLIENTS) {
       const order = compareVersions(version, before.manifest.version);
       if (order < 0) {
         fail(client.id, `version went down from ${before.manifest.version} to ${version}`);
-      } else if (changed && order === 0) {
-        fail(
-          client.id,
-          `${now.dir} changed but its version is still ${version}. Bump "version" in ${now.manifestPath} ` +
-            `so ${client.id} users get the change, or undo the change.`,
-        );
       }
       change =
         order > 0
           ? `release ${before.manifest.version} -> ${version}${changed ? '' : ' (nothing else changed)'}`
           : changed
-            ? 'changed, version NOT bumped'
+            ? 'changed, waits for a release'
             : 'unchanged';
     }
   }

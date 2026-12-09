@@ -33,15 +33,13 @@ test('this repository passes', () => {
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
-test('editing one client without a bump fails for that client only', () => {
+test('editing one client without a bump passes, and shows that client waiting for a release', () => {
   const repo = makeRepo();
   repo.write('plugins/canva-codex/skills/canva-a/SKILL.md', skill('canva-a', 'Codex has no export tool.'));
   const r = repo.check('--base', 'HEAD');
-  assert.equal(r.code, 1);
-  assert.match(r.out, /codex: plugins\/canva-codex changed but its version is still 1\.1\.0/);
-  assert.match(r.row('codex')!, /changed, version NOT bumped/);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.row('codex')!, /changed, waits for a release/);
   for (const id of ['claude', 'cursor', 'antigravity']) assert.match(r.row(id)!, /unchanged/);
-  assert.doesNotMatch(r.out, /(claude|cursor|antigravity):/);
 });
 
 test('editing one client and bumping it releases that client only', () => {
@@ -54,7 +52,7 @@ test('editing one client and bumping it releases that client only', () => {
   for (const id of ['claude', 'cursor', 'antigravity']) assert.match(r.row(id)!, /unchanged/);
 });
 
-test('a change to any shipped file needs a bump, not just skills', () => {
+test('a change to any shipped file counts, not just skills', () => {
   for (const [path, content] of [
     ['plugins/canva-cursor/.mcp.json', mcp.replace('mcp.canva.com', 'example.com')],
     ['plugins/canva-cursor/skills/canva-a/references/notes.md', 'new reference'],
@@ -62,8 +60,8 @@ test('a change to any shipped file needs a bump, not just skills', () => {
     const repo = makeRepo();
     repo.write(path, content);
     const r = repo.check('--base', 'HEAD');
-    assert.equal(r.code, 1, path);
-    assert.match(r.out, /cursor: plugins\/canva-cursor changed/, path);
+    assert.equal(r.code, 0, path);
+    assert.match(r.row('cursor')!, /changed, waits for a release/, path);
   }
 });
 
@@ -78,21 +76,24 @@ test('a file the manifest points to counts; one the client never loads does not'
   repo.write('plugins/canva-codex/README.md', 'Other notes.\n');
   repo.git('rm', '-rq', 'plugins/canva-codex/inactive-skills');
   const r = repo.check('--base', 'HEAD');
-  assert.match(r.row('antigravity')!, /changed, version NOT bumped/);
+  assert.match(r.row('antigravity')!, /changed, waits for a release/);
   assert.match(r.row('codex')!, /unchanged/, r.out);
 });
 
-test('a manifest edit other than the version needs a bump', () => {
+test('a manifest edit other than the version counts as a change', () => {
   const repo = makeRepo();
   repo.json(CODEX, m => (m.description = 'New words'));
-  assert.equal(repo.check('--base', 'HEAD').code, 1);
+  const r = repo.check('--base', 'HEAD');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.row('codex')!, /changed, waits for a release/);
 });
 
-test('a skill folder added to a client that ships every folder needs a bump', () => {
+test('a skill folder added to a client that ships every folder counts as a change', () => {
   const repo = makeRepo();
   repo.write('plugins/canva-codex/skills/canva-c/SKILL.md', skill('canva-c'));
   const r = repo.check('--base', 'HEAD');
-  assert.equal(r.code, 1);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.row('codex')!, /changed, waits for a release/);
   bump(repo, CODEX, '1.2.0');
   const ok = repo.check('--base', 'HEAD');
   assert.equal(ok.code, 0, ok.out);

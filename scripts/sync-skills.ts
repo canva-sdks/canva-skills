@@ -196,7 +196,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (fromIdx < 0) throw new Error(`Say which client's copy is right: --write --from <${CLIENTS.map(c => c.id).join('|')}>`);
       const changed = write(args[fromIdx + 1]);
       console.log(changed.length ? `Copied:\n  ${changed.join('\n  ')}` : 'Nothing to copy.');
-      if (changed.length) console.log('Bump the version of each client that changed, and list any new skill in manifests that list skills.');
+      if (changed.length) console.log('List any new skill in the manifests that list skills. Versions change in the release PR.');
     } catch (e) {
       console.error((e as Error).message);
       process.exit(2);
