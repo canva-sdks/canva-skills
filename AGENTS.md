@@ -1,4 +1,4 @@
-# Working in this repo
+# AGENTS.md
 
 These notes are for coding agents changing this repository's skills. If you
 are only using Canva's skills, ignore them. `CLAUDE.md` imports this file; keep
@@ -155,6 +155,9 @@ that mentions it. Bump every client that ships it.
 
 ## Before you finish
 
+There's no `bin/verify`. Run these from the repository root before handing off
+a change:
+
 ```bash
 npx tsc && node --test test/check-packages.test.ts test/sync-skills.test.ts test/compare-skills.test.ts test/skill-references.test.ts test/marketplaces.test.ts
 node scripts/sync-skills.ts
@@ -183,7 +186,15 @@ node scripts/check-packages.ts --base origin/main
 | `links to <path>, which isn't in its package` | Copy the file into that client's skill, or drop the link |
 | `has drifted in <clients>` | Make the copies offer the same features, or record why one differs |
 
-Run the client's validator when you change its package. CI runs all three:
+Run the validator for each client whose package you changed; CI runs all
+three. Claude and Antigravity list skills by name, so a skill can be in one and
+not the other. To see which manifests list a skill:
+
+```bash
+grep -l 'skills/canva-<name>"' plugins/canva/.claude-plugin/plugin.json plugins/canva-antigravity/plugin.json
+```
+
+Then run the validators that apply:
 
 ```bash
 claude plugin validate --strict plugins/canva
@@ -200,14 +211,6 @@ as `package.json`:
 
 ```bash
 for f in $(git ls-files '*.json'); do jq empty "$f" || echo "INVALID $f"; done
-```
-
-Print each client's version, from its manifest and its marketplace catalog.
-Versions are per client, so they needn't match each other; check them against
-what `check-packages.ts` reports:
-
-```bash
-for f in .claude-plugin/marketplace.json .cursor-plugin/marketplace.json .antigravity-plugin/marketplace.json plugins/canva/.claude-plugin/plugin.json plugins/canva-codex/.codex-plugin/plugin.json plugins/canva-cursor/.cursor-plugin/plugin.json plugins/canva-antigravity/plugin.json; do printf '%s %s\n' "$(jq -r '.version // .metadata.version' "$f")" "$f"; done
 ```
 
 Check that Claude's and Antigravity's manifests list every skill in their
@@ -234,6 +237,23 @@ EOF
 These checks cover structure only. Whether a skill works needs a real run
 against the Canva MCP server with a signed-in Canva account; say so when you
 haven't done that run.
+
+## Releasing
+
+Each client releases on its own, when its `version` goes up. Cut a Claude
+release only when a maintainer asks for one.
+
+1. Pick a version higher than the client's current one. A patch bump is
+   enough.
+2. Set it in the client's manifest and, for Claude, Cursor and Antigravity, in
+   the `metadata.version` of its marketplace catalog (`.claude-plugin/`,
+   `.cursor-plugin/`, `.antigravity-plugin/`). Codex's catalog has no version.
+3. Run the checks under [Before you finish](#before-you-finish), then check
+   that each client's manifest and catalog print the same version:
+
+```bash
+for f in .claude-plugin/marketplace.json .cursor-plugin/marketplace.json .antigravity-plugin/marketplace.json plugins/canva/.claude-plugin/plugin.json plugins/canva-codex/.codex-plugin/plugin.json plugins/canva-cursor/.cursor-plugin/plugin.json plugins/canva-antigravity/plugin.json; do printf '%s %s\n' "$(jq -r '.version // .metadata.version' "$f")" "$f"; done
+```
 
 ## Git and pull requests
 
