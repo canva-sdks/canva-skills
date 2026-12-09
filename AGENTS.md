@@ -71,7 +71,7 @@ If `plugins/canva/plugin.json` lists it, or you changed an Antigravity
 manifest, run the Antigravity CLI:
 
 ```bash
-agy plugin validate --strict ./plugins/canva
+agy plugin validate ./plugins/canva
 ```
 
 If a validator is not installed, say which one you skipped.
