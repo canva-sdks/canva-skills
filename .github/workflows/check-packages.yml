@@ -166,3 +166,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/publish-dry-run.mjs --client antigravity --base "origin/${{ github.base_ref }}" --head HEAD --id "${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Zip what each platform gets
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/build-zips.sh "${{ github.repository }}" HEAD platform-zips
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: platform-zips
+          path: platform-zips/*.zip
+          if-no-files-found: error
