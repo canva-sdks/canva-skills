@@ -1,0 +1,257 @@
+// Installs the plugin with the real Claude Code and Codex CLIs, from a copy of
+// this repo's HEAD served as a git repo over HTTP, the way users add it from
+// GitHub, in throwaway homes. Skipped when a CLI is missing, unless
+// REQUIRE_CLIS is set (as in CI).
+//
+//   node --test scripts/install.test.mjs
+
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { tempDir } from './test-repo.mjs';
+import { compareVersions } from './packages.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const missing = ['claude', 'codex'].filter(cli => spawnSync(cli, ['--version']).status !== 0);
+if (missing.length && process.env.REQUIRE_CLIS) throw new Error(`REQUIRE_CLIS is set but ${missing.join(' and ')} is missing`);
+const skip = missing.length ? `needs the ${missing.join(' and ')} CLI` : false;
+
+const PACKAGES = { claude: 'plugins/canva', codex: 'plugins/canva-codex' };
+const MANIFESTS = { claude: 'plugins/canva/.claude-plugin/plugin.json', codex: 'plugins/canva-codex/.codex-plugin/plugin.json' };
+
+// Bare repos under `served` are reachable at http://127.0.0.1:<port>/<name>.git.
+const served = tempDir('served-');
+let server;
+let port;
+before(async () => {
+  if (skip) return;
+  server = spawn(process.execPath, [join(here, 'git-http-server.mjs'), served], { stdio: ['ignore', 'pipe', 'inherit'] });
+  port = await new Promise(resolve => server.stdout.once('data', d => resolve(String(d).trim())));
+});
+after(() => server?.kill());
+
+let repos = 0;
+
+// A repo the clients install from, standing in for this one after a merge.
+function world(start = 'HEAD') {
+  const dir = tempDir('install-');
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
+  const name = `canva-skills-${++repos}.git`;
+  const origin = join(served, name);
+  git(dir, 'init', '-q', '--bare', '-b', 'main', origin);
+  git(origin, 'config', 'http.receivepack', 'false');
+  git(root, 'push', '-q', origin, `${start}:refs/heads/main`);
+  git(dir, 'clone', '-q', origin, 'work');
+  const work = join(dir, 'work');
+  const url = `http://127.0.0.1:${port}/${name}`;
+  for (const home of ['claude-home', 'codex-home']) mkdirSync(join(dir, home));
+  const env = {
+    ...process.env,
+    CLAUDE_CONFIG_DIR: join(dir, 'claude-home'),
+    CODEX_HOME: join(dir, 'codex-home'),
+    GIT_TERMINAL_PROMPT: '0',
+  };
+  const cli = (name, ...args) => {
+    const r = spawnSync(name, args, { cwd: work, env, encoding: 'utf8' });
+    assert.equal(r.status, 0, `${name} ${args.join(' ')}\n${r.stdout}${r.stderr}`);
+    return r.stdout + r.stderr;
+  };
+  const cacheRoot = { claude: join(env.CLAUDE_CONFIG_DIR, 'plugins/cache/canva-skills/canva'), codex: join(env.CODEX_HOME, 'plugins/cache/canva-skills/canva') };
+
+  const w = {
+    dir,
+    work,
+    cli,
+    installFrom(marketplace = url) {
+      cli('claude', 'plugin', 'marketplace', 'add', marketplace);
+      cli('claude', 'plugin', 'install', 'canva@canva-skills');
+      cli('codex', 'plugin', 'marketplace', 'add', marketplace);
+      cli('codex', 'plugin', 'add', 'canva@canva-skills');
+    },
+    update() {
+      cli('claude', 'plugin', 'marketplace', 'update', 'canva-skills');
+      cli('claude', 'plugin', 'update', 'canva@canva-skills');
+      cli('codex', 'plugin', 'marketplace', 'upgrade', 'canva-skills');
+    },
+    // The newest version each client has cached, and its files.
+    installed(client) {
+      const version = readdirSync(cacheRoot[client])
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .at(-1);
+      const path = join(cacheRoot[client], version);
+      return {
+        version,
+        path,
+        read: file => readFileSync(join(path, file), 'utf8'),
+        isLink: file => lstatSync(join(path, file)).isSymbolicLink(),
+        files: () => listFiles(path),
+      };
+    },
+    edit(path, append) {
+      writeFileSync(join(work, path), readFileSync(join(work, path), 'utf8') + append);
+    },
+    bump(client, version) {
+      const paths = [MANIFESTS[client]];
+      if (client === 'claude') paths.push('.claude-plugin/marketplace.json');
+      for (const path of paths) {
+        const json = JSON.parse(readFileSync(join(work, path), 'utf8'));
+        if (json.version) json.version = version;
+        for (const p of json.plugins ?? []) if (p.version) p.version = version;
+        writeFileSync(join(work, path), `${JSON.stringify(json, null, 2)}\n`);
+      }
+    },
+    check: () => spawnSync(process.execPath, [join(work, 'scripts/check-packages.mjs'), '--base', 'origin/main'], { cwd: work, encoding: 'utf8' }),
+    // Merge to main: what the clients see after the next update.
+    merge(message) {
+      git(work, 'add', '-A');
+      git(work, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-gpg-sign', '-m', message);
+      git(work, 'push', '-q', 'origin', 'main');
+    },
+    // Move the served main to `ref`, as merging a PR would.
+    moveMainTo(ref) {
+      git(root, 'push', '-q', '--force', origin, `${ref}:refs/heads/main`);
+      git(work, 'pull', '-q', '--ff-only');
+    },
+    packageFiles: dir => git(work, 'ls-tree', '-r', '--name-only', `HEAD:${dir}`).split('\n').sort(),
+  };
+  return w;
+}
+
+function listFiles(dir, rel = '') {
+  return readdirSync(join(dir, rel), { withFileTypes: true }).flatMap(e => {
+    const child = rel ? `${rel}/${e.name}` : e.name;
+    return e.isDirectory() ? listFiles(dir, child) : [child];
+  }).sort();
+}
+
+const FLYER = 'skills/canva-create-flyer/SKILL.md';
+const version = (w, client) => JSON.parse(readFileSync(join(w.work, MANIFESTS[client]), 'utf8')).version;
+const nextMinor = v => v.replace(/^(\d+)\.(\d+)\.\d+$/, (_, a, b) => `${a}.${Number(b) + 1}.0`);
+
+test('each client installs exactly its own package', { skip }, () => {
+  const w = world();
+  w.installFrom();
+  for (const [client, dir] of Object.entries(PACKAGES)) {
+    const got = w.installed(client);
+    assert.equal(got.version, version(w, client), `${client} installed the version its manifest says`);
+    assert.deepEqual(got.files(), w.packageFiles(dir), `${client} got the files in ${dir}, and nothing else`);
+    for (const file of got.files().filter(f => f.endsWith('.md'))) {
+      assert.equal(got.read(file), readFileSync(join(w.work, dir, file), 'utf8'), `${client} ${file}`);
+    }
+  }
+});
+
+test('a Codex version bump reaches Codex only', { skip }, () => {
+  const w = world();
+  w.installFrom();
+  const before = { claude: w.installed('claude').version, codex: w.installed('codex').version };
+
+  w.edit(`${PACKAGES.codex}/${FLYER}`, '\nCodex only: share the edit link.\n');
+  assert.equal(w.check().status, 1, 'the check blocks the change until Codex is bumped');
+  w.bump('codex', nextMinor(before.codex));
+  assert.equal(w.check().status, 0, w.check().stdout);
+  w.merge('Codex only: share the edit link');
+  w.update();
+
+  const codex = w.installed('codex');
+  const claude = w.installed('claude');
+  assert.equal(codex.version, nextMinor(before.codex));
+  assert.match(codex.read(FLYER), /Codex only: share the edit link/);
+  assert.equal(claude.version, before.claude);
+  assert.doesNotMatch(claude.read(FLYER), /Codex only/);
+});
+
+test('a Claude version bump reaches Claude only', { skip }, () => {
+  const w = world();
+  w.installFrom();
+  const before = { claude: w.installed('claude').version, codex: w.installed('codex').version };
+
+  w.edit(`${PACKAGES.claude}/${FLYER}`, '\nClaude only: open the design in the app panel.\n');
+  w.bump('claude', nextMinor(before.claude));
+  assert.equal(w.check().status, 0, w.check().stdout);
+  w.merge('Claude only: app panel');
+  w.update();
+
+  assert.equal(w.installed('claude').version, nextMinor(before.claude));
+  assert.match(w.installed('claude').read(FLYER), /Claude only/);
+  assert.equal(w.installed('codex').version, before.codex);
+  assert.doesNotMatch(w.installed('codex').read(FLYER), /Claude only/);
+});
+
+// Why the check insists on a bump. Claude never ships a change that keeps its
+// version; Codex ships it anyway, so the version stops saying what users have.
+test('without a bump, Claude users never get a change and Codex users get it unannounced', { skip }, () => {
+  const w = world();
+  w.installFrom();
+  const before = { claude: w.installed('claude').version, codex: w.installed('codex').version };
+  w.edit(`${PACKAGES.claude}/${FLYER}`, '\nUnbumped Claude change.\n');
+  w.edit(`${PACKAGES.codex}/${FLYER}`, '\nUnbumped Codex change.\n');
+  w.merge('Change both without a bump');
+  w.update();
+  assert.equal(w.installed('claude').version, before.claude);
+  assert.doesNotMatch(w.installed('claude').read(FLYER), /Unbumped/);
+  assert.equal(w.installed('codex').version, before.codex);
+  assert.match(w.installed('codex').read(FLYER), /Unbumped Codex change/);
+});
+
+const BASE = process.env.COMPAT_BASE ?? 'origin/main';
+
+// What a client should hold once main is at HEAD: its package's version and files.
+function assertHasHead(w, client, got) {
+  assert.equal(got.version, version(w, client), `${client} is on this branch's version`);
+  assert.deepEqual(got.files(), w.packageFiles(PACKAGES[client]), `${client} has exactly this branch's package`);
+  for (const file of got.files().filter(f => !got.isLink(f))) {
+    assert.equal(got.read(file), readFileSync(join(w.work, PACKAGES[client], file), 'utf8'), `${client} ${file}`);
+  }
+}
+
+// Bumps are check-packages.mjs's job; this only checks an update lands where HEAD says.
+test(`users who installed from ${BASE} update to this branch's packages`, { skip }, () => {
+  const w = world(BASE);
+  w.installFrom();
+  const before = { claude: w.installed('claude').version, codex: w.installed('codex').version };
+  w.moveMainTo('HEAD');
+  w.update();
+  for (const client of ['claude', 'codex']) {
+    const got = w.installed(client);
+    assert.ok(compareVersions(got.version, before[client]) >= 0, `${client} ${before[client]} -> ${got.version} never goes down`);
+    assertHasHead(w, client, got);
+  }
+});
+
+// One-off: the commit that made the per-client split, and main just before it.
+const split = () => {
+  const git = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' });
+  const to = git('log', '--diff-filter=A', '--format=%H', 'HEAD', '--', 'plugins/canva-codex/.codex-plugin/plugin.json').stdout.trim().split('\n').at(-1);
+  const from = to && git('rev-parse', '--verify', '--quiet', `${to}^`).stdout.trim();
+  return from ? { from, to } : undefined;
+};
+
+test('the per-client split: Claude is untouched, Codex moves up with the same skills', { skip: skip || (!split() && 'needs the split commits') }, () => {
+  const { from, to } = split();
+  const w = world(from);
+  w.installFrom();
+  const before = { claude: w.installed('claude'), codex: w.installed('codex') };
+  const snapshot = got => Object.fromEntries(got.files().filter(f => !got.isLink(f)).map(f => [f, got.read(f)]));
+  // Codex replaces its cache folder on upgrade, so read the old files now.
+  const was = { claude: snapshot(before.claude), codex: snapshot(before.codex) };
+  const skillFiles = files => Object.fromEntries(Object.entries(files).filter(([f]) => f.startsWith('skills/')));
+
+  w.moveMainTo(to);
+  w.update();
+
+  const claude = w.installed('claude');
+  assert.equal(claude.version, '1.3.0', 'Claude stays on 1.3.0');
+  assert.equal(claude.version, before.claude.version);
+  assert.deepEqual(snapshot(claude), was.claude, 'Claude has the same files as before the split');
+  assertHasHead(w, 'claude', claude);
+
+  const codex = w.installed('codex');
+  assert.ok(compareVersions(codex.version, before.codex.version) > 0, `Codex ${before.codex.version} -> ${codex.version} goes up`);
+  assert.deepEqual(skillFiles(snapshot(codex)), skillFiles(was.codex), 'Codex has the same skill files, word for word');
+  assertHasHead(w, 'codex', codex);
+});

@@ -1,0 +1,16 @@
+{
+  "$comment": "Where a client's skills are meant to differ from the other clients'. scripts/sync-skills.mjs fails on any difference not listed here, and on any entry that no longer matches one. `different` takes a file, or a whole skill folder, under skills/.",
+  "missing": [
+    {
+      "client": "antigravity",
+      "skill": "canva-agent-guide",
+      "reason": "Antigravity's manifest has left this skill out since Antigravity was added; this split keeps that as it was."
+    },
+    {
+      "client": "antigravity",
+      "skill": "canva-template-autofill-setup",
+      "reason": "Antigravity's manifest has left this skill out since Antigravity was added; this split keeps that as it was."
+    }
+  ],
+  "different": []
+}

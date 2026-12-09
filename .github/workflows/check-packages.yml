@@ -1,0 +1,139 @@
+name: Check client packages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # What this change is compared with: the PR's target, or the commit before a push.
+  COMPAT_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
+jobs:
+  check:
+    # A new push to a PR cancels the run it replaces, so only the latest pays for reviews.
+    concurrency:
+      group: check-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Test the scripts
+        run: node --test scripts/check-packages.test.mjs scripts/sync-skills.test.mjs scripts/compare-skills.test.mjs
+
+      - name: Every client's skills say the same thing (Claude reviews copies that differ)
+        env:
+          # Not passed to pull requests from forks; the script then compares byte for byte.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/sdk@1.18.0
+          node scripts/compare-skills.mjs
+
+      - name: Every way clients install today still works
+        run: |
+          # The first push to a branch has no "before" commit to compare with.
+          if [ "$COMPAT_BASE" = "0000000000000000000000000000000000000000" ]; then export COMPAT_BASE=HEAD~1; fi
+          node --test scripts/compat.test.mjs
+
+      - name: Each client's package, and a version bump wherever it changed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          # The first push to a branch has no "before" commit to compare with.
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            node scripts/check-packages.mjs
+          else
+            node scripts/check-packages.mjs --base "$BASE"
+          fi
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install the Claude Code and Codex CLIs
+        run: npm install -g @anthropic-ai/claude-code@stable @openai/codex
+
+      - name: Claude plugin and marketplace validate
+        run: |
+          claude plugin validate --strict plugins/canva
+          claude plugin validate --strict .
+
+      - name: Install each client, and update installs from the base, with the real CLIs
+        env:
+          REQUIRE_CLIS: '1'
+        run: |
+          if [ "$COMPAT_BASE" = "0000000000000000000000000000000000000000" ]; then export COMPAT_BASE=HEAD~1; fi
+          node --test scripts/install.test.mjs
+
+
+  publish-dry-run:
+    name: publish dry run
+    # A fork's PR gets a read-only token and can't push the throwaway branch, so it skips.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Pushes a throwaway branch, so it needs to write contents.
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-dry-run-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      # The default pull_request checkout is this PR merged into main: what main becomes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # One step per client, each on its own throwaway branch; every step runs so each client reports.
+      - name: Install the Claude Code and Codex CLIs
+        run: npm install -g @anthropic-ai/claude-code@stable @openai/codex
+
+      - name: Claude Code (real CLI)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-dry-run.mjs --client claude --base "origin/${{ github.base_ref }}" --head HEAD --id "${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Codex (real CLI)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-dry-run.mjs --client codex --base "origin/${{ github.base_ref }}" --head HEAD --id "${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: ChatGPT and Codex directory (upload zip, built and checked, then deleted)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-dry-run.mjs --client chatgpt --base "origin/${{ github.base_ref }}" --head HEAD --id "${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Cursor Marketplace (git clone + marketplace file)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-dry-run.mjs --client cursor --base "origin/${{ github.base_ref }}" --head HEAD --id "${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Antigravity (git clone + marketplace file)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-dry-run.mjs --client antigravity --base "origin/${{ github.base_ref }}" --head HEAD --id "${{ github.run_id }}-${{ github.run_attempt }}"

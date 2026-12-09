@@ -1,0 +1,11 @@
+{
+  "name": "canva",
+  "displayName": "Canva",
+  "version": "1.2.1",
+  "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.",
+  "author": {
+    "name": "Canva"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}
