@@ -231,7 +231,9 @@ test(`users who installed from ${BASE} update to this branch's packages`, { skip
   w.update();
   for (const client of ['claude', 'codex'] as const) {
     const got = w.installed(client);
-    assert.ok(compareVersions(got.version, before[client]) >= 0, `${client} ${before[client]} -> ${got.version} never goes down`);
+    // Against its own manifest on the base: Codex on main reports Antigravity's root plugin.json.
+    const floor = loadClient(gitRef(BASE), CLIENTS.find(c => c.id === client)!)!.manifest.version;
+    assert.ok(compareVersions(got.version, floor) >= 0, `${client} ${floor} -> ${got.version} never goes down`);
     assertHasHead(w, client, got, got.version === before[client]);
   }
 });

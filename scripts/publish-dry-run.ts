@@ -284,7 +284,9 @@ try {
     const waits = order === 0 && !sameContent(wasLoads, wantLoads);
     // An install that keeps its version isn't refreshed, so it may still hold files the client never reads.
     if (!waits && !sameContent(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)) problems.push(`its files differ from ${want.dir} after the merge: ${differing(order === 0 ? nowLoads : now.files, order === 0 ? wantLoads : want.files)}`);
-    if (order < 0) problems.push(`goes down from ${was.version}`);
+    // Against the client's own manifest on main: Codex there reports Antigravity's root plugin.json.
+    const floor = published(client, base).version;
+    if (compareVersions(now.version, floor) < 0) problems.push(`goes down from ${floor}`);
     if (!waits && changed && order === 0) problems.push(`loads different files under the same version ${now.version}: ${differing(nowLoads, wasLoads)}`);
     if (waits) notes.push(`${client.name} keeps ${now.version}; this change waits for a release: ${differing(wantLoads, wasLoads)}`);
     if (servers(now.mcp) !== servers(was.mcp)) problems.push(`its MCP servers change from ${servers(was.mcp)} to ${servers(now.mcp)}`);

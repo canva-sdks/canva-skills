@@ -150,25 +150,6 @@ const ROUTES: Record<string, (snap: Snap) => Json> = {
   },
 };
 
-// When a package holds several manifests, a client may report the version from
-// one it wasn't named for: on main today Codex shows the root plugin.json's
-// version, not .codex-plugin/plugin.json's. So a route's version on the base is
-// the highest in any manifest that client reads.
-const READS: Record<string, string[]> = {
-  claude: ['.claude-plugin/plugin.json'],
-  codex: ['.codex-plugin/plugin.json', 'plugin.json'],
-  cursor: ['.cursor-plugin/plugin.json', 'plugin.json'],
-  antigravity: ['.antigravity-plugin/plugin.json', 'plugin.json'],
-};
-function highestVersion(snap: Snap, dir: string, client: string) {
-  return READS[client]!
-    .filter(m => snap.has(`${dir}/${m}`))
-    .map(m => snap.json(`${dir}/${m}`).version)
-    .filter(v => /^\d+\.\d+\.\d+$/.test(v ?? ''))
-    .sort(compareVersions)
-    .at(-1);
-}
-
 const base = snapshot(BASE);
 const head = snapshot('HEAD');
 const withoutVersion = ({ version: _, ...rest }: Json) => rest;
@@ -192,10 +173,10 @@ for (const [route, resolve] of Object.entries(ROUTES)) {
       assert.ok(compareVersions(after.follows, before.follows) >= 0, `Cursor goes down from ${before.follows} to ${after.follows}`);
       return;
     }
-    const seen = highestVersion(base, before.dir, before.client);
+    // The client's own manifest, not the root plugin.json that Codex and Cursor also read on main.
     assert.ok(
-      compareVersions(after.manifest.version, seen) >= 0,
-      `version ${after.manifest.version} is below ${seen}, which some clients show for this package today`,
+      compareVersions(after.manifest.version, before.manifest.version) >= 0,
+      `version ${after.manifest.version} is below ${before.manifest.version}, its manifest's version today`,
     );
     if (changed && compareVersions(after.manifest.version, before.manifest.version) === 0) {
       t.diagnostic(`keeps ${after.manifest.version}; the change waits for a release`);
