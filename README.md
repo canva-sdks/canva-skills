@@ -325,6 +325,14 @@ the label comes off or the PR closes. To rebuild main's on demand, open Actions,
 gh workflow run chatgpt-zip.yml -R canva-sdks/canva-skills --ref main
 ```
 
+### Neotask
+
+Install from [Neotask Construct](https://construct.neotask.ai/p/canva):
+
+```bash
+neotask construct install canva
+```
+
 ## Usage
 
 Simply reference the skills naturally in your conversations:
@@ -367,7 +375,7 @@ Simply reference the skills naturally in your conversations:
 "Check this Canva design against my brand kit"
 ```
 
-Works in Claude, Cursor, and Codex.
+Works in Claude, Cursor, Codex, and Neotask.
 
 ## Repository Structure
 
