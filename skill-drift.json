@@ -1,0 +1,11 @@
+{
+  "$comment": "Where a client's skills are meant to differ from the other clients'. scripts/sync-skills.ts fails on any difference not listed here, and on any entry that no longer matches one. `different` takes a file, or a whole skill folder, under skills/.",
+  "missing": [],
+  "different": [
+    {
+      "client": "antigravity",
+      "file": "canva-social-media-campaign",
+      "reason": "Antigravity loads only the first 24,000 bytes of a SKILL.md body, so its copy keeps the narrative video steps in references/narrative-video.md. Users get the same steps."
+    }
+  ]
+}

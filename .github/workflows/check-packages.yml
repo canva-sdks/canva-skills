@@ -1,0 +1,238 @@
+name: Check client packages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # What this change is compared with: the PR's target, or the commit before a push.
+  COMPAT_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
+# A few checks, one per group. Each step checks one thing and runs even if an
+# earlier step failed, so the steps show what passed and what didn't.
+jobs:
+  skills:
+    name: "Skills: same features in every client"
+    # A new push to a PR cancels the run it replaces, so only the latest pays for reviews.
+    concurrency:
+      group: skills-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install the Anthropic SDK
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/sdk@1.18.0
+
+      - name: Each changed skill offers the same features in every client
+        env:
+          # Only skills changed since this are checked.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          # Not passed to pull requests from forks; the script then compares word for word.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: node scripts/compare-skills.ts
+
+  script-tests:
+    name: Script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install TypeScript
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Every script type-checks
+        run: npx tsc
+
+      - name: Version check
+        if: ${{ !cancelled() }}
+        run: node --test test/check-packages.test.ts
+
+      - name: Skill copying and drift records
+        if: ${{ !cancelled() }}
+        run: node --test test/sync-skills.test.ts
+
+      - name: AI skill comparison
+        if: ${{ !cancelled() }}
+        run: node --test test/compare-skills.test.ts
+
+      - name: Skill references and manifest paths
+        if: ${{ !cancelled() }}
+        run: node --test test/skill-references.test.ts
+
+      - name: Marketplace files
+        if: ${{ !cancelled() }}
+        run: node --test test/marketplaces.test.ts
+
+  packages:
+    name: "Packages: valid, installable and compatible"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Pinned like the actions; bump them on purpose. agy comes from its release
+      # manifest (antigravity.google/cli/install.sh) and is checked against its sha512.
+      - name: Install the Claude Code, Codex and Antigravity CLIs
+        env:
+          AGY_URL: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/linux-x64/cli_linux_x64.tar.gz
+          AGY_SHA512: 10e4b681c388e020d56f25e07c1838d5dee2a23a57b2cd36bc354c02a58d212b6cbc3b0b7e713c8acd697ac1e74317abbd60aeebb6351ae21c3a158c7ecef8be
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.332 @openai/codex@0.175.0
+          curl -fsSL -o "$RUNNER_TEMP/agy.tar.gz" "$AGY_URL"
+          echo "$AGY_SHA512  $RUNNER_TEMP/agy.tar.gz" | sha512sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/agy.tar.gz" -O antigravity > "$HOME/.local/bin/agy"
+          chmod +x "$HOME/.local/bin/agy"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # Reported, but doesn't fail the check.
+      - name: "[optional] What this change releases to each client"
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          # The first push to a branch has no "before" commit to compare with.
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then args=(); else args=(--base "$BASE"); fi
+          if out=$(node scripts/check-packages.ts "${args[@]}" 2>&1); then echo "$out"; exit 0; fi
+          echo "$out"
+          # GitHub shows a continue-on-error step as passed, so name each problem as a warning.
+          echo "$out" | sed -n 's/^  - /::warning title=[optional] version check::/p'
+          exit 1
+
+      - name: Every way clients install today still works
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$COMPAT_BASE" = "0000000000000000000000000000000000000000" ]; then export COMPAT_BASE=HEAD~1; fi
+          node --test test/compat.test.ts
+
+      - name: "Claude plugin passes claude plugin validate"
+        if: ${{ !cancelled() }}
+        run: claude plugin validate plugins/canva
+
+      - name: "Claude marketplace passes claude plugin validate"
+        if: ${{ !cancelled() }}
+        run: claude plugin validate .
+
+      - name: "Antigravity plugin passes agy plugin validate"
+        if: ${{ !cancelled() }}
+        run: |
+          agy --version
+          agy plugin validate plugins/canva-antigravity
+
+      - name: Claude Code and Codex install and update with their real CLIs
+        if: ${{ !cancelled() }}
+        env:
+          REQUIRE_CLIS: '1'
+        run: |
+          if [ "$COMPAT_BASE" = "0000000000000000000000000000000000000000" ]; then export COMPAT_BASE=HEAD~1; fi
+          node --test test/install.test.ts
+
+  publish-dry-run:
+    name: Publish dry run
+    # A fork's PR gets a read-only token and can't push the throwaway branch, so it skips.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Pushes throwaway branches, so it needs to write contents.
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-dry-run-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      BASE: origin/${{ github.base_ref }}
+    steps:
+      # The default pull_request checkout is this PR merged into main: what main becomes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install the Claude Code and Codex CLIs
+        run: npm install -g @anthropic-ai/claude-code@2.1.332 @openai/codex@0.175.0
+
+      - name: Claude Code users update with the real CLI
+        if: ${{ !cancelled() }}
+        run: node scripts/publish-dry-run.ts --client claude --base "$BASE" --head HEAD --id "$ID"
+
+      - name: Codex users update with the real CLI
+        if: ${{ !cancelled() }}
+        run: node scripts/publish-dry-run.ts --client codex --base "$BASE" --head HEAD --id "$ID"
+
+      - name: ChatGPT and Codex directory upload zip meets OpenAI's rules
+        if: ${{ !cancelled() }}
+        run: node scripts/publish-dry-run.ts --client chatgpt --base "$BASE" --head HEAD --id "$ID"
+
+      - name: Cursor Marketplace delivers the Cursor package
+        if: ${{ !cancelled() }}
+        run: node scripts/publish-dry-run.ts --client cursor --base "$BASE" --head HEAD --id "$ID"
+
+      - name: Antigravity marketplace delivers the Antigravity package
+        if: ${{ !cancelled() }}
+        run: node scripts/publish-dry-run.ts --client antigravity --base "$BASE" --head HEAD --id "$ID"
+
+      - name: Each platform's upload zip is built
+        if: ${{ !cancelled() }}
+        run: scripts/build-zips.sh "${{ github.repository }}" HEAD platform-zips
+
+      # The script deletes its branches when it ends, but a cancelled run can stop it first.
+      - name: Delete this run's throwaway branches
+        if: ${{ always() }}
+        run: |
+          for ref in $(git ls-remote --heads origin "publish-dry-run/$ID*" | cut -f2); do
+            git push -q origin --delete "${ref#refs/heads/}" || true
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: platform-zips
+          path: platform-zips/*.zip
+          if-no-files-found: error
+
+      # On its own and unwrapped, so the download is the file to upload to OpenAI.
+      - name: ChatGPT upload zip, ready to upload
+        id: chatgpt-zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          path: platform-zips/chatgpt-codex-directory-canva-*.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Link the ChatGPT upload zip in the run summary
+        if: ${{ !cancelled() && steps.chatgpt-zip.outputs.artifact-url }}
+        env:
+          URL: ${{ steps.chatgpt-zip.outputs.artifact-url }}
+        run: |
+          zip=$(basename platform-zips/chatgpt-codex-directory-canva-*.zip)
+          echo "## ChatGPT upload zip: [$zip]($URL)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Upload this file as is in OpenAI's plugin portal." >> "$GITHUB_STEP_SUMMARY"

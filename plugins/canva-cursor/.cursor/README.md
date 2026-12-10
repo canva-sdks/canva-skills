@@ -10,7 +10,7 @@ The skills in this package follow the open **Agent Skills** standard (`SKILL.md`
 
 ## Setup
 
-1. Open this `plugins/canva/` folder in Cursor.
+1. Open this `plugins/canva-cursor/` folder in Cursor.
 2. Cursor reads `.cursor/mcp.json` and `.cursor/skills/` automatically. In
    **Settings → MCP Tools**, click **Connect** next to `canva` and complete the
    Canva sign-in (OAuth / Dynamic Client Registration).
@@ -20,7 +20,7 @@ The skills in this package follow the open **Agent Skills** standard (`SKILL.md`
 ## Notes
 
 - MCP server: `https://mcp.canva.com/mcp`
-- Skills kept under `inactive-skills/` are not exposed to Cursor because
-  `.cursor/skills` points only to `../skills`.
+- Drafts under the repo's `plugins/canva/inactive-skills/` are not in this
+  package, so Cursor never sees them.
 - For Cursor Marketplace installs, see
   [.cursor-plugin/README.md](../../.cursor-plugin/README.md).

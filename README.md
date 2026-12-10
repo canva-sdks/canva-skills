@@ -1,8 +1,8 @@
 # Canva Agent Skills
 
 Agent skills for working with Canva designs. This repo is a marketplace-style
-package: root-level marketplace metadata points to one shared plugin package
-under `plugins/canva/`, which supports Claude, Cursor, and Codex.
+package: each host's marketplace metadata points to that host's own plugin
+package under `plugins/`.
 
 ## How This Repo Is Organized
 
@@ -17,8 +17,32 @@ marketplace/catalog -> exposes plugin package -> plugin contains skills
 - **Skills** live inside the plugin package because they are bundled with the
   plugin when installed.
 
-The shared Canva plugin package is `plugins/canva/`. It contains the active
-`skills/` directory, host-specific plugin manifests, and Canva MCP registration.
+Each host gets its own plugin package with its own copy of the skills, so a
+skill can change for one host without changing it for the others. The copies
+may be adapted to their host but must say the same thing; CI has Claude
+review copies that differ, and `skill-drift.json` records drift that is meant
+to be there (see [AGENTS.md](AGENTS.md)):
+
+| Host | Plugin package | Manifest |
+| --- | --- | --- |
+| Claude (GitHub marketplace and the Claude directory) | `plugins/canva/` | `.claude-plugin/plugin.json` |
+| Codex | `plugins/canva-codex/` | `.codex-plugin/plugin.json` |
+| Cursor | `plugins/canva-cursor/` | `.cursor-plugin/plugin.json` |
+| Antigravity | `plugins/canva-antigravity/` | `plugin.json` |
+
+Claude keeps the `plugins/canva/` path because the Claude directory reads its
+manifest from there. What Claude loads from it is unchanged by the split. Every
+package installs under the plugin name `canva`.
+
+Each package has a `version` in its manifest. Versions change only in a
+release pull request, which sets the same version in all of them; see
+[AGENTS.md](AGENTS.md#releasing).
+
+To see where hosts differ, compare their skill folders:
+
+```bash
+diff -r plugins/canva/skills plugins/canva-codex/skills
+```
 
 The root hidden folders are host entrypoints:
 
@@ -32,8 +56,7 @@ Each host entrypoint folder has a small README with setup notes for that host.
 
 ## Active Plugin Skills
 
-These skills are exposed by every supported host through the shared
-`plugins/canva/skills/` directory.
+These skills are in every host's package.
 
 ### canva-resize-for-social-media
 
@@ -61,7 +84,7 @@ Create one editable Instagram feed post, Story, or carousel in Canva.
 - Prefixes every Canva tool `user_intent` with `[skill:canva-instagram-post]`
 - Routes coordinated requests to [canva-social-media-campaign](plugins/canva/skills/canva-social-media-campaign/SKILL.md)
 
-The Claude directory and GitHub marketplace load the shared skill from
+The Claude directory and GitHub marketplace load this skill from
 `plugins/canva/skills/canva-instagram-post/`.
 
 ### canva-thumbnail-maker
@@ -197,9 +220,9 @@ Check a Canva design against a brand kit and report where it diverges.
 
 ## Inactive Skills
 
-The repo also keeps additional skill work under
-`plugins/canva/inactive-skills/`. These are not registered by any plugin host
-because each host exposes the same active subset from `plugins/canva/skills/`.
+Skill drafts live in `plugins/canva/inactive-skills/`, the only package with
+that folder. No client registers them: no manifest lists them and no `skills/`
+folder holds them.
 
 - `branded-presentation`
 - `classroom-helper`
@@ -252,12 +275,12 @@ installation and local testing.
 ### Cursor
 
 Cursor Marketplace installs use `.cursor-plugin/marketplace.json` and
-`plugins/canva/.cursor-plugin/plugin.json`. See
+`plugins/canva-cursor/.cursor-plugin/plugin.json`. See
 [.cursor-plugin/README.md](.cursor-plugin/README.md) for marketplace details.
 
 To use the skills while working in this repo:
 
-1. Open this repo in Cursor (`.cursor/mcp.json` and `.cursor/skills/` load automatically), or open `plugins/canva/` directly
+1. Open this repo in Cursor (`.cursor/mcp.json` and `.cursor/skills/` load automatically), or open `plugins/canva-cursor/` directly
 2. In **Settings → MCP Tools**, connect the `canva` server and sign in with Canva
 3. Use the skills naturally in agent chat — see [.cursor/README.md](.cursor/README.md) for details
 
@@ -280,9 +303,17 @@ naturally. See [.agents/plugins/README.md](.agents/plugins/README.md) for
 details.
 
 Codex uses `.agents/plugins/marketplace.json` to find the package at
-`plugins/canva/`, then `plugins/canva/.codex-plugin/plugin.json` for plugin
-metadata, `plugins/canva/.mcp.json` for the Canva MCP server, and
-`plugins/canva/skills/` for the active skill set.
+`plugins/canva-codex/`, then `plugins/canva-codex/.codex-plugin/plugin.json` for
+plugin metadata, `plugins/canva-codex/.mcp.json` for the Canva MCP server, and
+`plugins/canva-codex/skills/` for the active skill set.
+
+### ChatGPT
+
+ChatGPT's plugin directory takes a zip of the Codex package, uploaded by hand in
+OpenAI's portal. Every CI run on a pull request builds it: open the run from the
+pull request's checks: its summary page has a "ChatGPT upload zip" heading
+linking to `chatgpt-codex-directory-canva-<version>.zip`. Upload that file as
+it is.
 
 ## Usage
 
@@ -334,6 +365,19 @@ Works in Claude, Cursor, and Codex.
 canva-skills/
 ├── LICENSE
 ├── README.md
+├── AGENTS.md                             # Notes for coding agents changing the skills
+├── scripts/check-packages.ts            # Package and version check, run in CI
+├── scripts/compare-skills.ts            # Claude reviews skill copies that differ, run in CI
+├── scripts/sync-skills.ts               # Copies a skill change to every host
+├── skill-drift.json                      # Where a host's skills are meant to differ, and why
+├── scripts/publish-dry-run.ts           # Rehearses a merge on GitHub for every client
+├── scripts/packages.ts                  # What each client ships, shared with the tests
+├── test/                             # Script tests; outside plugins/, so never packaged
+│   ├── *.test.ts                     # Check tests, install-route compat tests, and real-CLI install tests
+│   ├── test-repo.ts                  # Builds small fixture repos for the tests
+│   └── git-http-server.ts            # Serves a repo over HTTP git for the install tests
+├── package.json, tsconfig.json       # TypeScript and the SDK, for the type check and the skill review
+├── .github/workflows/check-packages.yml
 ├── .agents/plugins/                      # Codex marketplace entrypoint
 │   ├── README.md
 │   └── marketplace.json
@@ -346,45 +390,44 @@ canva-skills/
 ├── .cursor/                              # Cursor project config, not a marketplace
 │   ├── README.md
 │   ├── mcp.json
-│   └── skills -> ../plugins/canva/skills
+│   └── skills -> ../plugins/canva-cursor/skills
+├── .antigravity-plugin/                  # Antigravity marketplace entrypoint
+│   ├── README.md
+│   └── marketplace.json
 └── plugins/
-    └── canva/
-        ├── README.md
-        ├── .claude-plugin/plugin.json    # Claude plugin manifest
-        ├── .cursor-plugin/plugin.json    # Cursor plugin manifest
-        ├── .codex-plugin/plugin.json     # Codex plugin manifest
-        ├── .cursor/                      # Cursor project config when opening package directly
-        ├── .mcp.json                     # Shared MCP registration
-        ├── skills/                       # Shared skill sources
-        │   ├── canva-autofill/
-        │   ├── canva-brand-check/
-        │   ├── canva-bulk-create/
-        │   ├── canva-create-flyer/
-        │   ├── canva-edit-design/
-        │   ├── canva-design-feedback/
-        │   ├── canva-implement-feedback/
-        │   ├── canva-instagram-post/
-        │   ├── canva-product-ad/
-        │   ├── canva-resize-for-social-media/
-        │   ├── canva-social-media-campaign/
-        │   ├── canva-template-autofill-setup/
-        │   └── canva-thumbnail-maker/
-        └── inactive-skills/              # Kept in repo, not registered by plugin hosts
-            ├── branded-presentation/
-            ├── classroom-helper/
-            ├── design-translation/
-            └── presentation-time-fitting/
+    ├── canva/                            # Claude
+    │   ├── README.md
+    │   ├── .claude-plugin/plugin.json
+    │   ├── .mcp.json
+    │   ├── skills/
+    │   └── inactive-skills/              # Skill drafts; no client registers them
+    ├── canva-codex/                      # Codex
+    │   ├── .codex-plugin/plugin.json
+    │   ├── .mcp.json
+    │   └── skills/
+    ├── canva-cursor/                     # Cursor
+    │   ├── .cursor-plugin/plugin.json
+    │   ├── .cursor/                      # Config for opening the package directly
+    │   ├── .mcp.json
+    │   └── skills/
+    └── canva-antigravity/                # Antigravity
+        ├── plugin.json
+        ├── mcp_config.json
+        ├── .mcp.json
+        └── skills/
 ```
 
 ## Contributing
 
 To add a new skill:
 
-1. Create a new directory under `plugins/canva/inactive-skills/` while drafting, or under `plugins/canva/skills/` when it should be exposed by every plugin host
+1. Draft it in `plugins/canva/inactive-skills/<name>/`; only Claude's package keeps that folder. To ship it, copy it into the `skills/` folder of each client's package that should have it
 2. Add a `SKILL.md` file with skill metadata and workflow
 3. Follow the existing skill patterns for consistency
-4. Register active Claude skills in `plugins/canva/.claude-plugin/plugin.json`. Cursor and Codex discover skills from `plugins/canva/skills/`
-5. Update this README with the new skill
+4. Register it in the manifests that list skills: `plugins/canva/.claude-plugin/plugin.json` and `plugins/canva-antigravity/plugin.json`. Codex and Cursor pick up everything in their `skills/` folder
+5. Make the change in one client's package, then run `node scripts/sync-skills.ts --write --from <client>` to copy it to every host but Claude (add `--claude` for a Claude release). Adapting a copy to its host (tool names, steps it can't take) is fine; CI has Claude check the copies still say the same thing. When a change in substance is meant for one host only, record why in `skill-drift.json`
+6. Leave every `version` alone: versions change in a release pull request (see [AGENTS.md](AGENTS.md#releasing)). Run `node scripts/check-packages.ts --base origin/main` to see what the change releases to each host
+7. Update this README with the new skill
 
 ## License
 
