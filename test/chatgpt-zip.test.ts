@@ -6,6 +6,7 @@
 //   node --test test/chatgpt-zip.test.ts
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -59,6 +60,8 @@ const SAME = {
     },
   },
 };
+// skills/canva-instagram-post/SKILL.md in the 17.0.3 zip, the folder's only file.
+const INSTAGRAM_SHA256 = '95e0345286e9b4d9d924105a72c50322f7b8b767ca87ead2e6883e5e0f902e62';
 const MCP = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
   mcpServers: { canva: { type: 'streamable-http', url: 'https://openai.canva.com/mcp' } },
@@ -103,6 +106,13 @@ test("zip has exactly Codex's skills, each named for its folder", () => {
   assert.ok(zipped.join() === codex.join(), `the zip has ${zipped.join(', ')}; plugins/canva-codex/skills has ${codex.join(', ')}`);
   const misnamed = zipped.filter(name => !new RegExp(`^---\\n[\\s\\S]*?^name:\\s*${name}\\s*$`, 'm').test(read(`skills/${name}/SKILL.md`)));
   assert.ok(!misnamed.length, `SKILL.md name doesn't match its folder: ${misnamed.join(', ')}`);
+});
+
+test('canva-instagram-post is SKILL.md alone, byte for byte as in 17.0.3', () => {
+  const others = entries.filter(e => e.startsWith('skills/canva-instagram-post/') && e !== 'skills/canva-instagram-post/SKILL.md');
+  assert.ok(!others.length, `skills/canva-instagram-post holds files 17.0.3 didn't: ${others.join(', ')}`);
+  const sha = createHash('sha256').update(execFileSync('unzip', ['-p', zip, 'skills/canva-instagram-post/SKILL.md'])).digest('hex');
+  assert.ok(sha === INSTAGRAM_SHA256, `skills/canva-instagram-post/SKILL.md differs from the 17.0.3 file (sha256 ${sha.slice(0, 12)}…, 17.0.3 has ${INSTAGRAM_SHA256.slice(0, 12)}…)`);
 });
 
 test('plugin.json has the 17.0.3 fields in the 17.0.3 order', () => {
