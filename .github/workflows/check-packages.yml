@@ -224,7 +224,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          path: platform-zips/chatgpt-codex-directory-canva-*.zip
+          path: platform-zips/chatgpt-canva-*.zip
           archive: false
           if-no-files-found: error
 
@@ -233,6 +233,6 @@ jobs:
         env:
           URL: ${{ steps.chatgpt-zip.outputs.artifact-url }}
         run: |
-          zip=$(basename platform-zips/chatgpt-codex-directory-canva-*.zip)
+          zip=$(basename platform-zips/chatgpt-canva-*.zip)
           echo "## ChatGPT upload zip: [$zip]($URL)" >> "$GITHUB_STEP_SUMMARY"
           echo "Upload this file as is in OpenAI's plugin portal." >> "$GITHUB_STEP_SUMMARY"

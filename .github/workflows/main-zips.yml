@@ -25,9 +25,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # Main is already on GitHub, so the CLIs install from it and no branch is pushed.
       ZIP_BRANCH: ${{ github.ref_name }}
-      # Test only: the scratch branch gets its own tag, published as latest so it shows like main's will.
-      RELEASE_TAG: ${{ github.ref_name == 'main' && 'main-zips' || 'test-main-zips' }}
-      RELEASE_KIND: --latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -41,6 +38,20 @@ jobs:
       - name: Each platform's upload zip is built
         run: scripts/build-zips.sh "${{ github.repository }}" HEAD platform-zips
 
+      # Main publishes "main-zips". Any other branch gets its own release, with
+      # its name on the release and on every zip, so a branch build can't pass for main's.
+      - name: Name the release, and the zips if this isn't main
+        run: |
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            echo "RELEASE_TAG=main-zips" >> "$GITHUB_ENV"
+            echo "RELEASE_TITLE=Latest main zips" >> "$GITHUB_ENV"
+          else
+            suffix=${GITHUB_REF_NAME//\//-}
+            for f in platform-zips/*.zip; do mv "$f" "${f%.zip}-$suffix.zip"; done
+            echo "RELEASE_TAG=main-zips-$suffix" >> "$GITHUB_ENV"
+            echo "RELEASE_TITLE=Latest $GITHUB_REF_NAME zips (branch build)" >> "$GITHUB_ENV"
+          fi
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: platform-zips
@@ -52,7 +63,7 @@ jobs:
         id: chatgpt-zip
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: platform-zips/chatgpt-codex-directory-canva-*.zip
+          path: platform-zips/chatgpt-canva-*.zip
           archive: false
           if-no-files-found: error
 
@@ -61,15 +72,15 @@ jobs:
         env:
           URL: ${{ steps.chatgpt-zip.outputs.artifact-url }}
         run: |
-          zip=$(basename platform-zips/chatgpt-codex-directory-canva-*.zip)
+          zip=$(basename platform-zips/chatgpt-canva-*.zip)
           echo "## ChatGPT upload zip: [$zip]($URL)" >> "$GITHUB_STEP_SUMMARY"
           echo "Upload this file as is in OpenAI's plugin portal." >> "$GITHUB_STEP_SUMMARY"
 
-      # One release, replaced each run, so its page always has main's latest zips.
-      - name: Publish the zips as the "Latest main zips" release
+      # One release, replaced each run, so its page always has the latest zips.
+      - name: Publish the zips as a release
         run: |
           gh release delete "$RELEASE_TAG" --cleanup-tag --yes || true
-          gh release create "$RELEASE_TAG" platform-zips/*.zip "$RELEASE_KIND" \
-            --target "$GITHUB_SHA" --title "Latest main zips" \
-            --notes "Each platform's zip, built from ${GITHUB_SHA::7} by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Upload \`chatgpt-codex-directory-canva-*.zip\` as is in OpenAI's plugin portal."
+          gh release create "$RELEASE_TAG" platform-zips/*.zip --latest \
+            --target "$GITHUB_SHA" --title "$RELEASE_TITLE" \
+            --notes "Each platform's zip, built from ${GITHUB_SHA::7} by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Upload \`chatgpt-canva-*.zip\` as is in OpenAI's plugin portal."
           echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
