@@ -4,6 +4,7 @@
 //
 //   node --test test/skill-references.test.ts
 
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -90,6 +91,17 @@ function inRepo<T>(dir: string, fn: () => T): T {
 
 test('every skill and file this repository references is in the package that needs it', () => {
   assert.deepEqual(inRepo(join(here, '..'), () => unreachable(workingTree())), []);
+});
+
+// Registries outside this repository install from this path, so it can't move.
+test('plugins/canva keeps the manifest that outside registries install from', () => {
+  const dir = join(here, '../plugins/canva');
+  const manifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
+  for (const path of [manifest.logo, ...manifest.skills.map((s: string) => `${s}/SKILL.md`)]) {
+    assert.ok(existsSync(join(dir, path)), `plugins/canva/plugin.json points to ${path}, which isn't there`);
+  }
+  const mcp = JSON.parse(readFileSync(join(dir, 'mcp_config.json'), 'utf8'));
+  assert.ok(mcp.mcpServers.canva.serverUrl, 'plugins/canva/mcp_config.json names the Canva MCP server');
 });
 
 test('a skill that hands off to a skill its client doesn\'t ship fails', () => {
