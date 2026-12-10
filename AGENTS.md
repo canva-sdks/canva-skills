@@ -53,6 +53,10 @@ off to skills that are in the same package.
   reaches new Claude installs at once and existing ones at Claude's next
   release (see [Releasing](#releasing)). Leave them alone unless the change is a
   Claude release. Its README and `inactive-skills/` can change without one.
+- **`plugins/canva/plugin.json` and `mcp_config.json` stay where they are.**
+  Registries outside this repository install from that path, so moving or
+  deleting them breaks installs there. Claude doesn't load them. They list
+  skills in Claude's `skills/` folder, so keep every path in them valid.
 - **A skill's folder name is its name.** `name:` in its `SKILL.md`
   frontmatter must match the folder.
 - **Skills stay the same for every host.** Make the copies match before you

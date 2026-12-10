@@ -107,6 +107,31 @@
       "client": "codex",
       "file": "canva-thumbnail-maker/references/publish-links.md",
       "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
+    },
+    {
+      "client": "claude",
+      "file": "canva-agent-guide/SKILL.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
+    },
+    {
+      "client": "claude",
+      "file": "canva-instagram-post/references/publish-links.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
+    },
+    {
+      "client": "claude",
+      "file": "canva-resize-for-social-media/references/publish-links.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
+    },
+    {
+      "client": "claude",
+      "file": "canva-social-media-campaign/references/publish-links.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
+    },
+    {
+      "client": "claude",
+      "file": "canva-thumbnail-maker/references/publish-links.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
     }
   ]
 }
