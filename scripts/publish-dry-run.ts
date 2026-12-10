@@ -328,7 +328,7 @@ if (notes.length) console.log(`\n${notes.join('\n')}`);
 if (errors.length) console.log(`\n${errors.join('\n')}`);
 if (process.env.GITHUB_STEP_SUMMARY) {
   const items = rows.map(([name, how, from, to, skills, result]) =>
-    `- ${result.startsWith('ok') ? '✅' : '❌'} **${name}** (${how}): ${from === to ? `stays on ${to}` : `${from} → ${to}`}, ${skills}`);
+    `- ${result.startsWith('ok') ? '✅' : '❌'} **${name}** (${how}): ${from === '-' ? `builds ${to}` : from === to ? `stays on ${to}` : `${from} → ${to}`}, ${skills}`);
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, [...items, ...errors.map(e => `  - ❌ ${e}`)].join('\n') + '\n');
 }
 process.exit(errors.length ? 1 : 0);
