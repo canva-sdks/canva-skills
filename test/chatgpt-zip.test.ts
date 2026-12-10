@@ -1,6 +1,7 @@
 // The ChatGPT upload zip keeps the layout of the 17.0.3 upload, which OpenAI's
 // portal accepted on 20 Nov 2026: only its own files at the root, the same
-// manifest fields in the same order, and the same MCP config.
+// manifest fields in the same order, and the same MCP config. Each failure
+// message starts with what differs, since CI shows it as a PR annotation.
 //
 //   node --test test/chatgpt-zip.test.ts
 
@@ -17,16 +18,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // From the 17.0.3 zip.
 const ROOT_FILES = ['LICENSE', 'mcp.json', 'plugin.json', 'assets/logo.png'];
 const MANIFEST_KEYS = [
-  '$schema', 'name', 'description', 'repository', 'keywords', 'version', 'author', 'author/name', 'homepage', 'license',
-  'extensions', 'extensions/com.openai', 'extensions/com.openai/interface',
+  '$schema', 'name', 'description', 'repository', 'keywords', 'version', 'author', 'author.name', 'homepage', 'license',
+  'extensions', 'extensions.com.openai', 'extensions.com.openai.interface',
   ...['displayName', 'shortDescription', 'longDescription', 'developerName', 'category', 'capabilities', 'websiteURL',
     'supportURL', 'privacyPolicyURL', 'termsOfServiceURL', 'defaultPrompt', 'logo', 'composerIcon']
-    .map(k => `extensions/com.openai/interface/${k}`),
-  'extensions/com.openai/review', 'extensions/com.openai/review/prompts',
-  'extensions/com.openai/publication', 'extensions/com.openai/publication/release_notes',
+    .map(k => `extensions.com.openai.interface.${k}`),
+  'extensions.com.openai.review', 'extensions.com.openai.review.prompts',
+  'extensions.com.openai.publication', 'extensions.com.openai.publication.release_notes',
 ];
-// Fields this upload doesn't change from 17.0.3. The version, and the copy written
-// for the four skills (descriptions, keywords, prompts, release notes), may differ.
+// Every 17.0.3 value this upload keeps. The version, and the copy written for the
+// four skills (descriptions, keywords, prompts, release notes), may differ.
 const SAME = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'canva',
@@ -34,25 +35,29 @@ const SAME = {
   author: { name: 'Canva Pty Ltd.' },
   homepage: 'https://www.canva.com',
   license: 'Apache-2.0',
-};
-const SAME_INTERFACE = {
-  displayName: 'Canva',
-  shortDescription: 'Create, review, edit designs',
-  developerName: 'Canva Pty Ltd.',
-  category: 'Creativity',
-  capabilities: [],
-  websiteURL: 'https://www.canva.com',
-  supportURL: 'https://www.canva.com/help/contact-us/',
-  privacyPolicyURL: 'https://www.canva.com/policies/privacy-policy/',
-  termsOfServiceURL: 'https://www.canva.com/policies/terms-of-use/',
-  logo: './assets/logo.png',
-  composerIcon: './assets/logo.png',
-};
-const SAME_REVIEW = {
-  prompts: [
-    'Create an editable Instagram post announcing our Saturday farmers market.',
-    'Turn this Instagram announcement into a story and a three-slide carousel.',
-  ],
+  extensions: {
+    'com.openai': {
+      interface: {
+        displayName: 'Canva',
+        shortDescription: 'Create, review, edit designs',
+        developerName: 'Canva Pty Ltd.',
+        category: 'Creativity',
+        capabilities: [],
+        websiteURL: 'https://www.canva.com',
+        supportURL: 'https://www.canva.com/help/contact-us/',
+        privacyPolicyURL: 'https://www.canva.com/policies/privacy-policy/',
+        termsOfServiceURL: 'https://www.canva.com/policies/terms-of-use/',
+        logo: './assets/logo.png',
+        composerIcon: './assets/logo.png',
+      },
+      review: {
+        prompts: [
+          'Create an editable Instagram post announcing our Saturday farmers market.',
+          'Turn this Instagram announcement into a story and a three-slide carousel.',
+        ],
+      },
+    },
+  },
 };
 const MCP = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
@@ -67,49 +72,74 @@ const read = (f: string) => execFileSync('unzip', ['-p', zip, f], { encoding: 'u
 const manifest = JSON.parse(read('plugin.json'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 
-const keyPaths = (o: Record<string, unknown>, at = ''): string[] => Object.entries(o).flatMap(([k, v]) => {
-  const path = at ? `${at}/${k}` : k;
-  return [path, ...(v && typeof v === 'object' && !Array.isArray(v) ? keyPaths(v as Record<string, unknown>, path) : [])];
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
+const keyPaths = (o: Obj, at = ''): string[] => Object.entries(o).flatMap(([k, v]) => {
+  const path = at ? `${at}.${k}` : k;
+  return [path, ...(isObj(v) ? keyPaths(v, path) : [])];
+});
+const at = (o: unknown, path: string[]) => path.reduce<unknown>((v, k) => (isObj(v) ? v[k] : undefined), o);
+// One line per value that differs from `want`, such as: mcpServers.canva.url is "x", 17.0.3 has "y".
+const differences = (got: unknown, want: Obj, path: string[] = []): string[] => Object.entries(want).flatMap(([k, v]) => {
+  if (isObj(v)) return differences(got, v, [...path, k]);
+  const now = at(got, [...path, k]);
+  return JSON.stringify(now) === JSON.stringify(v) ? [] : [`${[...path, k].join('.')} is ${JSON.stringify(now)}, 17.0.3 has ${JSON.stringify(v)}`];
+});
+const noDifferences = (file: string, lines: string[]) => assert.ok(!lines.length, `${file}: ${lines.join('; ')}`);
+
+test('zip root is LICENSE, mcp.json, plugin.json, assets/logo.png, as in 17.0.3', () => {
+  const first = entries.slice(0, ROOT_FILES.length);
+  assert.ok(first.join() === ROOT_FILES.join(), `the zip starts ${first.join(', ')}; 17.0.3 starts ${ROOT_FILES.join(', ')}`);
 });
 
-test('the zip holds the 17.0.3 root files, then the skills, and nothing else', () => {
-  assert.deepEqual(entries.slice(0, ROOT_FILES.length), ROOT_FILES);
-  const rest = entries.slice(ROOT_FILES.length);
-  const stray = rest.filter(e => !/^skills\/[a-z0-9-]+\/(SKILL\.md|references\/[^/]+\.md)$/.test(e));
-  assert.deepEqual(stray, [], 'no directory entries, dotfiles or files outside skills/');
+test('zip holds nothing else but skills/<name>/SKILL.md and references', () => {
+  const stray = entries.slice(ROOT_FILES.length).filter(e => !/^skills\/[a-z0-9-]+\/(SKILL\.md|references\/[^/]+\.md)$/.test(e));
+  assert.ok(!stray.length, `files 17.0.3 had no place for: ${stray.join(', ')}`);
 });
 
-test("the zip's skills are Codex's skills, each named for its folder", () => {
+test("zip has exactly Codex's skills, each named for its folder", () => {
   const zipped = [...new Set(entries.filter(e => e.startsWith('skills/')).map(e => e.split('/')[1]))].sort();
-  assert.deepEqual(zipped, readdirSync(join(root, 'plugins/canva-codex/skills')).sort());
-  for (const name of zipped) {
-    assert.match(read(`skills/${name}/SKILL.md`), new RegExp(`^---\\n[\\s\\S]*?^name:\\s*${name}\\s*$`, 'm'));
-  }
+  const codex = readdirSync(join(root, 'plugins/canva-codex/skills')).sort();
+  assert.ok(zipped.join() === codex.join(), `the zip has ${zipped.join(', ')}; plugins/canva-codex/skills has ${codex.join(', ')}`);
+  const misnamed = zipped.filter(name => !new RegExp(`^---\\n[\\s\\S]*?^name:\\s*${name}\\s*$`, 'm').test(read(`skills/${name}/SKILL.md`)));
+  assert.ok(!misnamed.length, `SKILL.md name doesn't match its folder: ${misnamed.join(', ')}`);
 });
 
 test('plugin.json has the 17.0.3 fields in the 17.0.3 order', () => {
-  assert.deepEqual(keyPaths(manifest), MANIFEST_KEYS);
+  const got = keyPaths(manifest);
+  const missing = MANIFEST_KEYS.filter(k => !got.includes(k));
+  const extra = got.filter(k => !MANIFEST_KEYS.includes(k));
+  assert.ok(!missing.length, `plugin.json is missing ${missing.join(', ')}`);
+  assert.ok(!extra.length, `plugin.json has fields 17.0.3 didn't: ${extra.join(', ')}`);
+  const moved = got.findIndex((k, i) => k !== MANIFEST_KEYS[i]);
+  assert.ok(moved === -1, `plugin.json field order differs from 17.0.3 at ${got[moved]}, where 17.0.3 has ${MANIFEST_KEYS[moved]}`);
 });
 
-test('plugin.json keeps every 17.0.3 value but the version and the skill copy', () => {
-  const openai = manifest.extensions['com.openai'];
-  for (const [k, v] of Object.entries(SAME)) assert.deepEqual(manifest[k], v, k);
-  for (const [k, v] of Object.entries(SAME_INTERFACE)) assert.deepEqual(openai.interface[k], v, `interface.${k}`);
-  assert.deepEqual(openai.review, SAME_REVIEW);
-  assert.equal(openai.interface.longDescription, manifest.description, 'the long description repeats the description, as in 17.0.3');
-  assert.ok(manifest.description.trim() && openai.publication.release_notes.trim(), 'description and release notes are set');
+test('plugin.json keeps every 17.0.3 value except the version and the skill copy', () => {
+  noDifferences('plugin.json', differences(manifest, SAME));
+  const ui = manifest.extensions['com.openai'].interface;
+  assert.ok(ui.longDescription === manifest.description, 'plugin.json: interface.longDescription no longer repeats description, as it did in 17.0.3');
+  assert.ok(manifest.description.trim() && manifest.extensions['com.openai'].publication.release_notes.trim(), 'plugin.json: description or release notes are empty');
 });
 
 // developers.openai.com/plugins/deploy/submission
 test("plugin.json fits OpenAI's listing limits", () => {
   const ui = manifest.extensions['com.openai'].interface;
-  assert.ok(ui.displayName.length <= 30 && ui.shortDescription.length <= 30, 'display name and short description: 30 characters');
-  assert.ok(ui.longDescription.length <= 4000, 'long description: 4000 characters');
-  assert.ok(ui.defaultPrompt.length <= 3 && ui.defaultPrompt.every((p: string) => p.length <= 128), 'up to 3 prompts of 128 characters');
-  assert.ok(manifest.keywords.length <= 25, 'up to 25 keywords');
+  const over = [
+    ui.displayName.length > 30 && `displayName is ${ui.displayName.length} characters (max 30)`,
+    ui.shortDescription.length > 30 && `shortDescription is ${ui.shortDescription.length} characters (max 30)`,
+    ui.longDescription.length > 4000 && `longDescription is ${ui.longDescription.length} characters (max 4000)`,
+    ui.defaultPrompt.length > 3 && `defaultPrompt has ${ui.defaultPrompt.length} prompts (max 3)`,
+    ...ui.defaultPrompt.map((p: string, i: number) => p.length > 128 && `defaultPrompt ${i + 1} is ${p.length} characters (max 128)`),
+    manifest.keywords.length > 25 && `keywords has ${manifest.keywords.length} entries (max 25)`,
+  ].filter(Boolean);
+  assert.ok(!over.length, `plugin.json: ${over.join('; ')}`);
 });
 
-test('mcp.json and LICENSE are as 17.0.3 shipped them', () => {
-  assert.deepEqual(JSON.parse(read('mcp.json')), MCP);
-  assert.equal(read('LICENSE'), readFileSync(join(root, 'LICENSE'), 'utf8'));
+test("mcp.json connects to Canva's OpenAI server, as in 17.0.3", () => {
+  noDifferences('mcp.json', differences(JSON.parse(read('mcp.json')), MCP));
+});
+
+test("LICENSE is the repo's LICENSE, as in 17.0.3", () => {
+  assert.ok(read('LICENSE') === readFileSync(join(root, 'LICENSE'), 'utf8'), "the zip's LICENSE differs from the repo's LICENSE");
 });

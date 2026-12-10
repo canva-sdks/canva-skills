@@ -82,7 +82,7 @@ jobs:
         run: node --test test/marketplaces.test.ts
 
   chatgpt-zip:
-    name: "ChatGPT zip: matches the 17.0.3 upload OpenAI accepted"
+    name: ChatGPT zip matches 17.0.3
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,13 +91,10 @@ jobs:
         with:
           node-version: 24
 
-      # Each failing test also becomes an annotation on the PR's checks page.
-      - name: Layout, manifest fields, MCP config and listing limits match 17.0.3
-        run: >-
-          node --test
-          --test-reporter=spec --test-reporter-destination=stdout
-          --test-reporter=./test/github-annotations.ts --test-reporter-destination=stdout
-          test/chatgpt-zip.test.ts
+      # 17.0.3 is the upload OpenAI's portal accepted on 20 Nov 2026. Each failing
+      # test becomes an annotation on the PR's checks page.
+      - name: Compare the upload zip with 17.0.3
+        run: node --test --test-reporter=./test/github-reporter.ts test/chatgpt-zip.test.ts
 
   packages:
     name: "Packages: valid, installable and compatible"
