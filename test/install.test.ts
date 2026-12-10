@@ -222,11 +222,14 @@ function assertHasHead(w: World, client: Cli, got: Installed, kept = false) {
   }
 }
 
+const snapshot = (got: Installed) => Object.fromEntries(got.files().filter(f => !got.isLink(f)).map(f => [f, got.read(f)]));
+
 // Bumps are check-packages.ts's job; this only checks an update lands where HEAD says.
 test(`users who installed from ${BASE} update to this branch's packages`, { skip }, () => {
   const w = world(BASE);
   w.installFrom();
   const before = { claude: w.installed('claude').version, codex: w.installed('codex').version };
+  const claudeHad = snapshot(w.installed('claude'));
   w.moveMainTo('HEAD');
   w.update();
   for (const client of ['claude', 'codex'] as const) {
@@ -234,7 +237,14 @@ test(`users who installed from ${BASE} update to this branch's packages`, { skip
     // Against its own manifest on the base: Codex on main reports Antigravity's root plugin.json.
     const floor = loadClient(gitRef(BASE), CLIENTS.find(c => c.id === client)!)!.manifest.version;
     assert.ok(compareVersions(got.version, floor) >= 0, `${client} ${floor} -> ${got.version} never goes down`);
-    assertHasHead(w, client, got, got.version === before[client]);
+    const kept = got.version === before[client];
+    if (client === 'claude' && kept) {
+      // Claude reads a change only under a new version, so until a release it holds what it had.
+      assert.equal(got.version, version(w, client), `${client} is on this branch's version`);
+      assert.deepEqual(snapshot(got), claudeHad, 'Claude keeps its files until a release bumps its version');
+    } else {
+      assertHasHead(w, client, got, kept);
+    }
   }
 });
 
@@ -251,7 +261,6 @@ test('the per-client split: Claude is untouched, Codex moves up with the same sk
   const w = world(from);
   w.installFrom();
   const before = { claude: w.installed('claude'), codex: w.installed('codex') };
-  const snapshot = (got: Installed) => Object.fromEntries(got.files().filter(f => !got.isLink(f)).map(f => [f, got.read(f)]));
   // Codex replaces its cache folder on upgrade, so read the old files now.
   const was = { claude: snapshot(before.claude), codex: snapshot(before.codex) };
   const skillFiles = (files: Record<string, string>) => Object.fromEntries(Object.entries(files).filter(([f]) => f.startsWith('skills/')));
