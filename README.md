@@ -315,15 +315,17 @@ pull request's checks: its summary page has a "ChatGPT upload zip" heading
 linking to `chatgpt-codex-directory-canva-<version>.zip`. Upload that file as
 it is.
 
-For main's zip, open Actions, pick "Main zips" and click "Run workflow" on
-`main` (every push to main also runs it), or run:
+For main's zips, open the [Latest main zips](https://github.com/canva-sdks/canva-skills/releases/tag/main-zips)
+release: every push to main replaces it with that commit's zip for each platform.
+To rebuild it on demand, open Actions, pick "Main zips" and click "Run workflow"
+on `main`, or run:
 
 ```bash
 gh workflow run main-zips.yml -R canva-sdks/canva-skills --ref main
 ```
 
-The run's summary links the ChatGPT zip; its `platform-zips` artifact holds
-every platform's zip.
+The run's summary also links the ChatGPT zip, and its `platform-zips` artifact
+holds every platform's zip.
 
 ## Usage
 

@@ -1,6 +1,7 @@
 name: Main zips
 
-# Every push to main builds each platform's zip; "Run workflow" on main builds them on demand.
+# Every push to main builds each platform's zip and publishes them as the
+# "Latest main zips" release; "Run workflow" on main does the same on demand.
 on:
   push:
     branches: [main, scratch/test-main-zips]
@@ -14,6 +15,9 @@ jobs:
     name: Upload zips for main
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/scratch/test-main-zips'
     runs-on: ubuntu-latest
+    # Replaces the release that holds the zips.
+    permissions:
+      contents: write
     concurrency:
       group: main-zips
       cancel-in-progress: true
@@ -21,6 +25,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # Main is already on GitHub, so the CLIs install from it and no branch is pushed.
       ZIP_BRANCH: ${{ github.ref_name }}
+      # Test only: the scratch branch gets its own prerelease, so it never becomes the repo's latest.
+      RELEASE_TAG: ${{ github.ref_name == 'main' && 'main-zips' || 'test-main-zips' }}
+      RELEASE_KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -57,3 +64,12 @@ jobs:
           zip=$(basename platform-zips/chatgpt-codex-directory-canva-*.zip)
           echo "## ChatGPT upload zip: [$zip]($URL)" >> "$GITHUB_STEP_SUMMARY"
           echo "Upload this file as is in OpenAI's plugin portal." >> "$GITHUB_STEP_SUMMARY"
+
+      # One release, replaced each run, so its page always has main's latest zips.
+      - name: Publish the zips as the "Latest main zips" release
+        run: |
+          gh release delete "$RELEASE_TAG" --cleanup-tag --yes || true
+          gh release create "$RELEASE_TAG" platform-zips/*.zip "$RELEASE_KIND" \
+            --target "$GITHUB_SHA" --title "Latest main zips" \
+            --notes "Each platform's zip, built from ${GITHUB_SHA::7} by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Upload \`chatgpt-codex-directory-canva-*.zip\` as is in OpenAI's plugin portal."
+          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
