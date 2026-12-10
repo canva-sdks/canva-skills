@@ -315,8 +315,9 @@ pull request's checks: its summary page has a "ChatGPT upload zip" heading
 linking to `chatgpt-canva-<version>.zip`. Upload that file as
 it is.
 
-For main's zip, open the [Latest ChatGPT zip](https://github.com/canva-sdks/canva-skills/releases/tag/chatgpt-zip)
-release: every push to main replaces it with that commit's zip. To rebuild it on
+For main's zip, open the [ChatGPT zip · main](https://github.com/canva-sdks/canva-skills/releases/tag/chatgpt-zip)
+release, the one marked Latest: every push to main replaces it with that commit's zip.
+A release marked Pre-release and titled "Branch build" is a test build, not for upload. To rebuild it on
 demand, open Actions, pick "ChatGPT zip" and click "Run workflow" on `main`, or run:
 
 ```bash

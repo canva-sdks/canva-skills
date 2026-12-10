@@ -27,26 +27,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Laid out as the 17.0.3 upload was, by scripts/chatgpt-zip.sh. A branch other than main gets its
-      # name on the zip and the release, so a branch build can't pass for main's.
+      # Laid out as the 17.0.3 upload was, by scripts/chatgpt-zip.sh. Main's release is the
+      # Latest one; a branch build is a pre-release with the branch in its tag, title and
+      # zip name, so on the releases page it can't pass for main's.
       - name: Zip Codex's package
         run: |
           version=$(jq -r .version plugins/canva-codex/chatgpt-upload/plugin.json)
+          run="[this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
           if [ "$GITHUB_REF_NAME" = main ]; then
-            suffix='' tag=chatgpt-zip title="Latest ChatGPT zip"
+            suffix='' tag=chatgpt-zip
+            title="ChatGPT zip · main · $version"
+            notes="**Main's zip: upload this one as is in OpenAI's plugin portal.** Built from main at ${GITHUB_SHA::7} by $run."
           else
             suffix=-${GITHUB_REF_NAME//\//-}
-            tag=chatgpt-zip$suffix title="Latest ChatGPT zip from $GITHUB_REF_NAME (branch build)"
+            tag=chatgpt-zip$suffix
+            title="Branch build · $GITHUB_REF_NAME · not for upload"
+            notes="**Not for upload.** A test build from the $GITHUB_REF_NAME branch at ${GITHUB_SHA::7}, by $run. Main's zip is the [ChatGPT zip · main]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/chatgpt-zip) release."
           fi
           zip=chatgpt-canva-$version$suffix.zip
           scripts/chatgpt-zip.sh plugins/canva-codex LICENSE "$GITHUB_WORKSPACE/$zip"
-          { echo "ZIP=$zip"; echo "RELEASE_TAG=$tag"; echo "RELEASE_TITLE=$title"; } >> "$GITHUB_ENV"
+          { echo "ZIP=$zip"; echo "RELEASE_TAG=$tag"; echo "RELEASE_TITLE=$title"; echo "RELEASE_NOTES=$notes"; } >> "$GITHUB_ENV"
 
-      # One release, replaced each run, so its page always has the latest zip.
+      # One release per branch, replaced each run, so its page always has the latest zip.
       - name: Publish the zip as a release
         run: |
           gh release delete "$RELEASE_TAG" --cleanup-tag --yes || true
-          gh release create "$RELEASE_TAG" "$ZIP" --latest \
-            --target "$GITHUB_SHA" --title "$RELEASE_TITLE" \
-            --notes "Built from ${GITHUB_SHA::7} by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Upload it as is in OpenAI's plugin portal."
+          if [ "$GITHUB_REF_NAME" = main ]; then kind=(--latest); else kind=(--prerelease --latest=false); fi
+          gh release create "$RELEASE_TAG" "$ZIP" "${kind[@]}" \
+            --target "$GITHUB_SHA" --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES"
           echo "## ChatGPT zip: [$ZIP]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG)" >> "$GITHUB_STEP_SUMMARY"
