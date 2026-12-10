@@ -3,7 +3,7 @@ name: Main zips
 # Every push to main builds each platform's zip; "Run workflow" on main builds them on demand.
 on:
   push:
-    branches: [main]
+    branches: [main, scratch/test-main-zips]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   zips:
     name: Upload zips for main
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/scratch/test-main-zips'
     runs-on: ubuntu-latest
     concurrency:
       group: main-zips
@@ -20,7 +20,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       # Main is already on GitHub, so the CLIs install from it and no branch is pushed.
-      ZIP_BRANCH: main
+      ZIP_BRANCH: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
