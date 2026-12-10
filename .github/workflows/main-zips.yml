@@ -25,9 +25,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # Main is already on GitHub, so the CLIs install from it and no branch is pushed.
       ZIP_BRANCH: ${{ github.ref_name }}
-      # Test only: the scratch branch gets its own prerelease, so it never becomes the repo's latest.
+      # Test only: the scratch branch gets its own tag, published as latest so it shows like main's will.
       RELEASE_TAG: ${{ github.ref_name == 'main' && 'main-zips' || 'test-main-zips' }}
-      RELEASE_KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
+      RELEASE_KIND: --latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
