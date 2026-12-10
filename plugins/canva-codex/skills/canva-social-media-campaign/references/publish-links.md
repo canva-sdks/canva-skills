@@ -12,7 +12,7 @@ Offer once, after the final delivery, in one line: "When you're ready to post, I
 ## Build the link
 
 1. Start from the plain editor URL that a tool returned for the design, usually the `urls.edit_url` field or the edit link from the design reader: `https://www.canva.com/design/<id>/<ext>/edit`.
-2. Do not append `ui` to a URL that carries a token such as `_sat`. If the only URL available has one, give the normal edit link and say a publish link is not available for this design.
+2. Do not append `ui` to a URL that carries a token such as `_sat`. If the only URL available has one, remove its query string to get the plain edit link, give that, and say a publish link is not available for this design. If that does not leave a plain `/design/<id>/<ext>/edit` URL, give no link.
 3. Never show the user a URL that contains `_sat` or any other token.
 4. Add `ui=<value>`: use `?ui=` when the URL has no query string, otherwise `&ui=`.
 5. Paste the value exactly as written below. Never build, decode, edit or combine values.
