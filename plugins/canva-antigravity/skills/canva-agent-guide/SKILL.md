@@ -21,7 +21,7 @@ than this file.
 Do this once per session, before the first Canva call.
 
 1. **Find the tools.** Look in your tool list for the Canva MCP server
-   (`https://api.canva.com/connect/v1/mcp`). Hosts prefix tool names differently
+   (`https://mcp.canva.com/mcp`). Hosts prefix tool names differently
    (`Canva:create-design`, `mcp__Canva__create-design`, and so on), so match on
    the part after the prefix. If no Canva tools are listed, tell the user the
    Canva connector needs to be connected and stop.
