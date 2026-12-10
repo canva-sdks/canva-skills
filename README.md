@@ -312,7 +312,7 @@ plugin metadata, `plugins/canva-codex/.mcp.json` for the Canva MCP server, and
 ChatGPT's plugin directory takes a zip of the Codex package, uploaded by hand in
 OpenAI's portal. Every CI run on a pull request builds it: open the run from the
 pull request's checks: its summary page has a "ChatGPT upload zip" heading
-linking to `chatgpt-codex-directory-canva-<version>.zip`. Upload that file as
+linking to `chatgpt-canva-<version>.zip`. Upload that file as
 it is.
 
 For main's zips, open the [Latest main zips](https://github.com/canva-sdks/canva-skills/releases/tag/main-zips)
