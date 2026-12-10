@@ -307,6 +307,14 @@ Codex uses `.agents/plugins/marketplace.json` to find the package at
 plugin metadata, `plugins/canva-codex/.mcp.json` for the Canva MCP server, and
 `plugins/canva-codex/skills/` for the active skill set.
 
+### ChatGPT
+
+ChatGPT's plugin directory takes a zip of the Codex package, uploaded by hand in
+OpenAI's portal. Every CI run on a pull request builds it: open the run from the
+pull request's checks: its summary page has a "ChatGPT upload zip" heading
+linking to `chatgpt-codex-directory-canva-<version>.zip`. Upload that file as
+it is.
+
 ## Usage
 
 Simply reference the skills naturally in your conversations:
