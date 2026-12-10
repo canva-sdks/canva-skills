@@ -27,7 +27,6 @@ Do this once per session, before the first Canva call.
    Canva connector needs to be connected and stop.
 2. **Find the skills.** Use the skills available in the host or installed with the Canva plugin. Load a skill when its description fits.
 3. **Use the live tool list and schemas.** Feature flags, scopes and host configuration can change which tools are callable. If a named tool is missing, look for an exposed tool whose description covers the same job. Explain the gap if none does.
-4. **Verify tool references when editing a skill.** Use the Agent Connector Server manifests in `ecosystem/agent_connector_server/toolgen/tools/` first, including the target host's configuration. Use `web/tools/cloudflare/mcp_worker/` registrations for worker-specific tools. Prefer the Agent Connector Server name and schema when the definitions differ.
 
 ## 2. Pick the tool for the job
 
