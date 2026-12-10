@@ -7,6 +7,8 @@ description: Use when someone wants to create a branded design and inputs a webs
 
 Keep the user's original request and uploaded assets or link references in view throughout. Ask one question at a time. Never invent a logo, use stock photos, or generate brand imagery.
 
+Prefix every supported Canva `user_intent` with `[skill:canva-apply-brand]` and a space.
+
 ## Part 1: Create the Brand Kit
 
 1. **Find the source.** Use the supplied website, PDF, logo or design. If you only have a business name, ask for the website. If the user names an existing kit, find it with `list-brand-kits` (follow `continuation` until found) and skip to Part 2.
