@@ -73,6 +73,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test test/compare-skills.test.ts
 
+      - name: ChatGPT zip keeps the 17.0.3 layout
+        if: ${{ !cancelled() }}
+        run: node --test test/chatgpt-zip.test.ts
+
       - name: Skill references and manifest paths
         if: ${{ !cancelled() }}
         run: node --test test/skill-references.test.ts
