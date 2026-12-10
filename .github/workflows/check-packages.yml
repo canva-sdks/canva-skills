@@ -81,6 +81,21 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test test/marketplaces.test.ts
 
+  chatgpt-zip:
+    name: ChatGPT zip matches 17.0.3
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # 17.0.3 is the upload OpenAI's portal accepted on 20 Nov 2026. Each failing
+      # test becomes an annotation on the PR's checks page.
+      - name: Compare the upload zip with 17.0.3
+        run: node --test --test-reporter=./test/github-reporter.ts test/chatgpt-zip.test.ts
+
   packages:
     name: "Packages: valid, installable and compatible"
     runs-on: ubuntu-latest
@@ -224,7 +239,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          path: platform-zips/chatgpt-codex-directory-canva-*.zip
+          path: platform-zips/chatgpt-canva-*.zip
           archive: false
           if-no-files-found: error
 
@@ -233,6 +248,6 @@ jobs:
         env:
           URL: ${{ steps.chatgpt-zip.outputs.artifact-url }}
         run: |
-          zip=$(basename platform-zips/chatgpt-codex-directory-canva-*.zip)
+          zip=$(basename platform-zips/chatgpt-canva-*.zip)
           echo "## ChatGPT upload zip: [$zip]($URL)" >> "$GITHUB_STEP_SUMMARY"
           echo "Upload this file as is in OpenAI's plugin portal." >> "$GITHUB_STEP_SUMMARY"

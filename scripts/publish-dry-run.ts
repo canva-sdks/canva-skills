@@ -36,6 +36,8 @@ interface Target {
   update?: () => void;
   locate: Located;
   rules?: (got: Installed) => string[];
+  // Checked only against its own rules: not installed from main, so nothing to update from.
+  uploadOnly?: boolean;
 }
 interface Installed {
   dir: string;
@@ -95,12 +97,12 @@ const fromMarketplace = (marketplace: string): Located => () => {
   return { dir: join(dir, typeof entry.source === 'string' ? entry.source : entry.source.path) };
 };
 
-// Zip the package as a hand upload to OpenAI's portal would, then unpack it as the portal would.
+// Zip the package as the upload to OpenAI's portal is zipped, then unpack it as the portal would.
 const asUploadZip = (locate: Located): Located => () => {
   const { dir } = locate();
   const zip = join(home, `upload-${clones}.zip`);
   const out = join(home, `unzipped-${clones}`);
-  spawnSync('zip', ['-q', '-r', '-y', zip, '.', '-x', '.git/*'], { cwd: dir, stdio: 'ignore' });
+  run(join(import.meta.dirname, 'chatgpt-zip.sh'), dir, join(dir, '../../LICENSE'), zip);
   run('unzip', '-q', zip, '-d', out);
   return { dir: out };
 };
@@ -136,9 +138,10 @@ const CLIENTS: Record<string, Target> = {
   chatgpt: {
     name: 'ChatGPT and Codex directory',
     how: 'upload zip, checked',
+    uploadOnly: true,
     marketplace: '.agents/plugins/marketplace.json',
-    manifest: '.codex-plugin/plugin.json',
-    mcp: '.mcp.json',
+    manifest: 'plugin.json',
+    mcp: 'mcp.json',
     locate: asUploadZip(fromMarketplace('.agents/plugins/marketplace.json')),
     // From developers.openai.com/plugins/deploy/submission and the research doc.
     rules: got => {
@@ -239,7 +242,8 @@ function invalid(got: Installed) {
     if (!md) problems.push(`${skill}/SKILL.md is missing`);
     else if (`skills/${name}` !== skill) problems.push(`${skill}/SKILL.md is named ${JSON.stringify(name)}`);
   }
-  if (!servers(got.mcp).includes('https://mcp.canva.com/mcp')) problems.push('its MCP config has no Canva server');
+  // ChatGPT's upload connects to Canva's OpenAI endpoint.
+  if (!['https://mcp.canva.com/mcp', 'https://openai.canva.com/mcp'].some(url => servers(got.mcp).includes(url))) problems.push('its MCP config has no Canva server');
   return problems;
 }
 
@@ -263,6 +267,7 @@ git('push', '-q', remote, `${base}:refs/heads/${branch}`);
 try {
   const before: Record<string, Installed> = {};
   for (const [id, client] of chosen) {
+    if (client.uploadOnly) continue;
     client.install?.();
     before[id] = installed(client);
   }
@@ -270,6 +275,13 @@ try {
   git('push', '-q', '--force', remote, `${head}:refs/heads/${branch}`);
 
   for (const [id, client] of chosen) {
+    if (client.uploadOnly) {
+      const now = installed(client);
+      const problems = [...invalid(now), ...(client.rules?.(now) ?? [])];
+      rows.push([client.name, client.how!, '-', now.version, `${now.skills.length} skills`, problems.length ? 'FAIL' : 'ok']);
+      for (const p of problems) errors.push(`${client.name} ${p}`);
+      continue;
+    }
     client.update?.();
     const was = before[id];
     const now = installed(client);
@@ -316,7 +328,7 @@ if (notes.length) console.log(`\n${notes.join('\n')}`);
 if (errors.length) console.log(`\n${errors.join('\n')}`);
 if (process.env.GITHUB_STEP_SUMMARY) {
   const items = rows.map(([name, how, from, to, skills, result]) =>
-    `- ${result.startsWith('ok') ? '✅' : '❌'} **${name}** (${how}): ${from === to ? `stays on ${to}` : `${from} → ${to}`}, ${skills}`);
+    `- ${result.startsWith('ok') ? '✅' : '❌'} **${name}** (${how}): ${from === '-' ? `builds ${to}` : from === to ? `stays on ${to}` : `${from} → ${to}`}, ${skills}`);
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, [...items, ...errors.map(e => `  - ❌ ${e}`)].join('\n') + '\n');
 }
 process.exit(errors.length ? 1 : 0);
