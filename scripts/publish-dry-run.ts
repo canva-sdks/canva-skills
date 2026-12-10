@@ -102,7 +102,7 @@ const asUploadZip = (locate: Located): Located => () => {
   const { dir } = locate();
   const zip = join(home, `upload-${clones}.zip`);
   const out = join(home, `unzipped-${clones}`);
-  run(join(import.meta.dirname, 'chatgpt-zip.sh'), dir, join(dir, '../../chatgpt-upload'), join(dir, '../../LICENSE'), zip);
+  run(join(import.meta.dirname, 'chatgpt-zip.sh'), dir, join(dir, '../../LICENSE'), zip);
   run('unzip', '-q', zip, '-d', out);
   return { dir: out };
 };

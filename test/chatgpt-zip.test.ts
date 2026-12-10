@@ -69,7 +69,7 @@ const MCP = {
 
 const dir = mkdtempSync(join(tmpdir(), 'chatgpt-zip-'));
 const zip = join(dir, 'upload.zip');
-execFileSync(join(root, 'scripts/chatgpt-zip.sh'), ['plugins/canva-codex', 'chatgpt-upload', 'LICENSE', zip], { cwd: root });
+execFileSync(join(root, 'scripts/chatgpt-zip.sh'), ['plugins/canva-codex', 'LICENSE', zip], { cwd: root });
 const entries = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).trim().split('\n');
 const read = (f: string) => execFileSync('unzip', ['-p', zip, f], { encoding: 'utf8' });
 const manifest = JSON.parse(read('plugin.json'));

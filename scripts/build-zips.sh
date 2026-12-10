@@ -41,8 +41,8 @@ C=$W/clone
 git clone -q --depth 1 --branch "$B" "https://github.com/$REPO.git" "$C"
 # ChatGPT and the Codex directory: a hand-made upload zip of Codex's package.
 P=$C/$(pkg "$C/.agents/plugins/marketplace.json")
-Z=chatgpt-canva-$(ver "$C/chatgpt-upload/plugin.json").zip
-"$C/scripts/chatgpt-zip.sh" "$P" "$C/chatgpt-upload" "$C/LICENSE" "$OUT/$Z"; echo "$Z"
+Z=chatgpt-canva-$(ver "$P/chatgpt-upload/plugin.json").zip
+"$C/scripts/chatgpt-zip.sh" "$P" "$C/LICENSE" "$OUT/$Z"; echo "$Z"
 # Cursor Marketplace: the folder its marketplace file names.
 P=$C/$(pkg "$C/.cursor-plugin/marketplace.json")
 zipdir "$P" "cursor-canva-$(ver "$P/.cursor-plugin/plugin.json").zip"
