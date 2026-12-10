@@ -315,17 +315,13 @@ pull request's checks: its summary page has a "ChatGPT upload zip" heading
 linking to `chatgpt-canva-<version>.zip`. Upload that file as
 it is.
 
-For main's zips, open the [Latest main zips](https://github.com/canva-sdks/canva-skills/releases/tag/main-zips)
-release: every push to main replaces it with that commit's zip for each platform.
-To rebuild it on demand, open Actions, pick "Main zips" and click "Run workflow"
-on `main`, or run:
+For main's zip, open the [Latest ChatGPT zip](https://github.com/canva-sdks/canva-skills/releases/tag/chatgpt-zip)
+release: every push to main replaces it with that commit's zip. To rebuild it on
+demand, open Actions, pick "ChatGPT zip" and click "Run workflow" on `main`, or run:
 
 ```bash
-gh workflow run main-zips.yml -R canva-sdks/canva-skills --ref main
+gh workflow run chatgpt-zip.yml -R canva-sdks/canva-skills --ref main
 ```
-
-The run's summary also links the ChatGPT zip, and its `platform-zips` artifact
-holds every platform's zip.
 
 ## Usage
 
