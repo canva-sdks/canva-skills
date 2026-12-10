@@ -85,13 +85,8 @@
     },
     {
       "client": "codex",
-      "file": "canva-instagram-post/SKILL.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
-    },
-    {
-      "client": "codex",
-      "file": "canva-instagram-post/references/publish-links.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
+      "file": "canva-instagram-post",
+      "reason": "Codex's copy is the skill exactly as ChatGPT's 17.0.3 upload shipped it on 20 Nov 2026: SKILL.md alone, with its original trigger description and no references."
     },
     {
       "client": "codex",
