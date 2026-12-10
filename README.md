@@ -317,8 +317,9 @@ it is.
 
 For main's zip, open the [ChatGPT zip · main](https://github.com/canva-sdks/canva-skills/releases/tag/chatgpt-zip)
 release, the one marked Latest: every push to main replaces it with that commit's zip.
-A release marked Pre-release and titled "Branch build" is a test build, not for upload. To rebuild it on
-demand, open Actions, pick "ChatGPT zip" and click "Run workflow" on `main`, or run:
+Nothing else publishes a zip unless a PR has the `chatgpt-test-release` label: then that PR's zip
+is a Pre-release titled "Test build · PR #…", not for upload, rebuilt on each push and deleted when
+the label comes off or the PR closes. To rebuild main's on demand, open Actions, pick "ChatGPT zip" and click "Run workflow" on `main`, or run:
 
 ```bash
 gh workflow run chatgpt-zip.yml -R canva-sdks/canva-skills --ref main

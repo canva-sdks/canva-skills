@@ -1,12 +1,15 @@
 name: ChatGPT zip
 
 # ChatGPT is the one host that takes a zip, uploaded by hand in OpenAI's portal.
-# Every push to main builds it from Codex's package and publishes it as the
-# "Latest ChatGPT zip" release; "Run workflow" on main does the same on demand.
+# Every push to main publishes it as the "ChatGPT zip · main" release; "Run workflow"
+# on main does the same on demand. Nothing else publishes, except a PR labelled
+# chatgpt-test-release, whose pre-release goes when the label comes off or the PR closes.
 on:
   push:
-    branches: [main, scratch/test-main-zips]
+    branches: [main]
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, closed]
 
 permissions:
   contents: read
@@ -14,45 +17,75 @@ permissions:
 jobs:
   zip:
     name: Publish the ChatGPT zip
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/scratch/test-main-zips'
+    # Fork PRs get no write token, so only same-repo PRs can carry a test release.
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.action != 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'chatgpt-test-release') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'chatgpt-test-release'))
     runs-on: ubuntu-latest
     # Replaces the release that holds the zip.
     permissions:
       contents: write
     concurrency:
-      group: chatgpt-zip-${{ github.ref_name }}
+      group: chatgpt-zip-${{ github.event.pull_request.number || github.ref_name }}
       cancel-in-progress: true
     env:
       GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
 
       # Laid out as the 17.0.3 upload was, by scripts/chatgpt-zip.sh. Main's release is the
-      # Latest one; a branch build is a pre-release with the branch in its tag, title and
-      # zip name, so on the releases page it can't pass for main's.
+      # Latest one; a PR's is a pre-release with the PR in its tag, title and zip name, so
+      # on the releases page it can't pass for main's.
       - name: Zip Codex's package
         run: |
           version=$(jq -r .version plugins/canva-codex/chatgpt-upload/plugin.json)
           run="[this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
-          if [ "$GITHUB_REF_NAME" = main ]; then
+          if [ -z "$PR" ]; then
             suffix='' tag=chatgpt-zip
             title="ChatGPT zip · main · $version"
-            notes="**Main's zip: upload this one as is in OpenAI's plugin portal.** Built from main at ${GITHUB_SHA::7} by $run."
+            notes="**Main's zip: upload this one as is in OpenAI's plugin portal.** Built from main at ${SHA::7} by $run."
           else
-            suffix=-${GITHUB_REF_NAME//\//-}
+            suffix=-pr-$PR
             tag=chatgpt-zip$suffix
-            title="Branch build · $GITHUB_REF_NAME · not for upload"
-            notes="**Not for upload.** A test build from the $GITHUB_REF_NAME branch at ${GITHUB_SHA::7}, by $run. Main's zip is the [ChatGPT zip · main]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/chatgpt-zip) release."
+            title="Test build · PR #$PR · not for upload"
+            notes="**Not for upload.** A test build of #$PR ($BRANCH at ${SHA::7}) by $run, published because the PR has the chatgpt-test-release label; removing the label or closing the PR deletes it. Main's zip is the [ChatGPT zip · main]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/chatgpt-zip) release."
           fi
           zip=chatgpt-canva-$version$suffix.zip
           scripts/chatgpt-zip.sh plugins/canva-codex LICENSE "$GITHUB_WORKSPACE/$zip"
           { echo "ZIP=$zip"; echo "RELEASE_TAG=$tag"; echo "RELEASE_TITLE=$title"; echo "RELEASE_NOTES=$notes"; } >> "$GITHUB_ENV"
 
-      # One release per branch, replaced each run, so its page always has the latest zip.
+      # One release for main and one per labelled PR, replaced each run, so its page always has the latest zip.
       - name: Publish the zip as a release
         run: |
           gh release delete "$RELEASE_TAG" --cleanup-tag --yes || true
-          if [ "$GITHUB_REF_NAME" = main ]; then kind=(--latest); else kind=(--prerelease --latest=false); fi
+          if [ -z "$PR" ]; then kind=(--latest); else kind=(--prerelease --latest=false); fi
           gh release create "$RELEASE_TAG" "$ZIP" "${kind[@]}" \
-            --target "$GITHUB_SHA" --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES"
+            --target "$SHA" --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES"
           echo "## ChatGPT zip: [$ZIP]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG)" >> "$GITHUB_STEP_SUMMARY"
+
+  remove:
+    name: Remove the PR's test release
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event.action == 'unlabeled' && github.event.label.name == 'chatgpt-test-release') ||
+       (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'chatgpt-test-release')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: chatgpt-zip-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - run: gh release delete "chatgpt-zip-pr-$PR" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
