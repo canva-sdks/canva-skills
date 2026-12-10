@@ -53,4 +53,4 @@ To re-verify, open each link while signed in to production Canva and confirm it 
 
 ## Keeping copies in sync
 
-This file is copied into each skill that offers publish links (`canva-instagram-post`, `canva-resize-for-social-media`, `canva-social-media-campaign`, `canva-thumbnail-maker`) so each skill works when installed alone. Change all copies together.
+This file is copied into each skill that offers publish links (`canva-instagram-post`, `canva-social-media-campaign`, `canva-thumbnail-maker`) so each skill works when installed alone. Change all copies together.

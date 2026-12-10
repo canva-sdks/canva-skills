@@ -132,7 +132,7 @@ function listFiles(dir: string, rel = ''): string[] {
   }).sort();
 }
 
-const FLYER = 'skills/canva-create-flyer/SKILL.md';
+const FLYER = 'skills/canva-instagram-post/SKILL.md';
 type World = ReturnType<typeof world>;
 type Installed = ReturnType<World['installed']>;
 const version = (w: World, client: Cli) => JSON.parse(readFileSync(join(w.work, MANIFESTS[client]), 'utf8')).version;

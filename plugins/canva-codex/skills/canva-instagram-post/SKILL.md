@@ -19,7 +19,7 @@ Every Canva tool call made while following this skill must start its `user_inten
 
 ## Choose the workflow
 
-For a coordinated campaign across placements or asset types, use `canva-social-media-campaign`. For dimension changes to existing artwork, use `canva-resize-for-social-media`. For one Instagram design, including a carousel, continue below.
+For a coordinated campaign across placements or asset types, use `canva-social-media-campaign`. For dimension changes to existing artwork, use `resize-design` on the existing design. For one Instagram design, including a carousel, continue below.
 
 ## Workflow
 
@@ -61,7 +61,7 @@ Reuse the approved design. Preserve factual claims and translate naturally. Resp
 
 **Tools, as appropriate:**
 - `resize-design`: Create another format using explicit target dimensions; preserve the returned new design ID.
-- `read-design` and `edit-design`: Open a transaction and stage wording, translation or layout changes. Follow the host-specific pairing in `canva-edit-design`.
+- `read-design` and `edit-design`: Open a transaction and stage wording, translation or layout changes. Use the reader and editor pair the host exposes.
 - `get-design-dataset` then `autofill-design`: Populate named fields in an existing design.
 - `get-brand-template-dataset`: Check a Brand Template's fields before using its supported creation/autofill route.
 
