@@ -31,7 +31,7 @@ jobs:
       # name on the zip and the release, so a branch build can't pass for main's.
       - name: Zip Codex's package
         run: |
-          version=$(jq -r .version plugins/canva-codex/plugin.json)
+          version=$(jq -r .version chatgpt-upload/plugin.json)
           if [ "$GITHUB_REF_NAME" = main ]; then
             suffix='' tag=chatgpt-zip title="Latest ChatGPT zip"
           else
@@ -39,7 +39,7 @@ jobs:
             tag=chatgpt-zip$suffix title="Latest ChatGPT zip from $GITHUB_REF_NAME (branch build)"
           fi
           zip=chatgpt-canva-$version$suffix.zip
-          scripts/chatgpt-zip.sh plugins/canva-codex LICENSE "$GITHUB_WORKSPACE/$zip"
+          scripts/chatgpt-zip.sh plugins/canva-codex chatgpt-upload LICENSE "$GITHUB_WORKSPACE/$zip"
           { echo "ZIP=$zip"; echo "RELEASE_TAG=$tag"; echo "RELEASE_TITLE=$title"; } >> "$GITHUB_ENV"
 
       # One release, replaced each run, so its page always has the latest zip.

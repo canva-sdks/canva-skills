@@ -36,6 +36,8 @@ interface Target {
   update?: () => void;
   locate: Located;
   rules?: (got: Installed) => string[];
+  // Checked only against its own rules: not installed from main, so nothing to update from.
+  uploadOnly?: boolean;
 }
 interface Installed {
   dir: string;
@@ -100,7 +102,7 @@ const asUploadZip = (locate: Located): Located => () => {
   const { dir } = locate();
   const zip = join(home, `upload-${clones}.zip`);
   const out = join(home, `unzipped-${clones}`);
-  run(join(import.meta.dirname, 'chatgpt-zip.sh'), dir, join(dir, '../../LICENSE'), zip);
+  run(join(import.meta.dirname, 'chatgpt-zip.sh'), dir, join(dir, '../../chatgpt-upload'), join(dir, '../../LICENSE'), zip);
   run('unzip', '-q', zip, '-d', out);
   return { dir: out };
 };
@@ -136,6 +138,7 @@ const CLIENTS: Record<string, Target> = {
   chatgpt: {
     name: 'ChatGPT and Codex directory',
     how: 'upload zip, checked',
+    uploadOnly: true,
     marketplace: '.agents/plugins/marketplace.json',
     manifest: 'plugin.json',
     mcp: 'mcp.json',
@@ -264,6 +267,7 @@ git('push', '-q', remote, `${base}:refs/heads/${branch}`);
 try {
   const before: Record<string, Installed> = {};
   for (const [id, client] of chosen) {
+    if (client.uploadOnly) continue;
     client.install?.();
     before[id] = installed(client);
   }
@@ -271,6 +275,13 @@ try {
   git('push', '-q', '--force', remote, `${head}:refs/heads/${branch}`);
 
   for (const [id, client] of chosen) {
+    if (client.uploadOnly) {
+      const now = installed(client);
+      const problems = [...invalid(now), ...(client.rules?.(now) ?? [])];
+      rows.push([client.name, client.how!, '-', now.version, `${now.skills.length} skills`, problems.length ? 'FAIL' : 'ok']);
+      for (const p of problems) errors.push(`${client.name} ${p}`);
+      continue;
+    }
     client.update?.();
     const was = before[id];
     const now = installed(client);
