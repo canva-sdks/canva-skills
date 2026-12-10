@@ -312,18 +312,18 @@ plugin metadata, `plugins/canva-codex/.mcp.json` for the Canva MCP server, and
 ChatGPT's plugin directory takes a zip of the Codex package, uploaded by hand in
 OpenAI's portal. Every CI run on a pull request builds it: open the run from the
 pull request's checks: its summary page has a "ChatGPT upload zip" heading
-linking to `chatgpt-codex-directory-canva-<version>.zip`. Upload that file as
+linking to `chatgpt-canva-<version>.zip`. Upload that file as
 it is.
 
-For main's zip, open Actions, pick "Main zips" and click "Run workflow" on
-`main` (every push to main also runs it), or run:
+For main's zip, open the [ChatGPT zip · main](https://github.com/canva-sdks/canva-skills/releases/tag/chatgpt-zip)
+release, the one marked Latest: every push to main replaces it with that commit's zip.
+Nothing else publishes a zip unless a PR has the `chatgpt-test-release` label: then that PR's zip
+is a Pre-release titled "Test build · PR #…", not for upload, rebuilt on each push and deleted when
+the label comes off or the PR closes. To rebuild main's on demand, open Actions, pick "ChatGPT zip" and click "Run workflow" on `main`, or run:
 
 ```bash
-gh workflow run main-zips.yml -R canva-sdks/canva-skills --ref main
+gh workflow run chatgpt-zip.yml -R canva-sdks/canva-skills --ref main
 ```
-
-The run's summary links the ChatGPT zip; its `platform-zips` artifact holds
-every platform's zip.
 
 ## Usage
 

@@ -1,7 +1,7 @@
 {
   "name": "canva",
   "version": "1.1.0",
-  "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.",
+  "description": "Create on-brand Instagram posts, YouTube thumbnails and social campaigns with the Canva MCP server.",
   "author": {
     "name": "Canva",
     "url": "https://www.canva.com/"
@@ -11,12 +11,12 @@
   "keywords": [
     "canva",
     "design",
-    "presentation",
     "social media",
+    "instagram",
+    "youtube thumbnail",
+    "social media campaign",
     "brand kit",
     "ai generation",
-    "flyer",
-    "poster",
     "graphic design",
     "marketing"
   ],
@@ -24,8 +24,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Canva",
-    "shortDescription": "Create and manage Canva designs",
-    "longDescription": "Use Canva in Codex to create, resize, review, brand-check, and edit Canva designs with the Canva MCP server.",
+    "shortDescription": "Create social posts in Canva",
+    "longDescription": "Use Canva to create Instagram posts, carousels and Stories, YouTube thumbnails and coordinated Instagram campaigns, and to apply your brand kit, with the Canva MCP server.",
     "developerName": "Canva",
     "capabilities": [
       "Interactive",
@@ -36,10 +36,9 @@
     "privacyPolicyURL": "https://www.canva.com/policies/privacy-policy/",
     "termsOfServiceURL": "https://www.canva.com/policies/terms-of-use/",
     "defaultPrompt": [
-      "Resize this Canva design for Instagram and LinkedIn",
-      "Review this Canva design and suggest improvements",
-      "Check this Canva design against my brand kit",
-      "Help me pick the right Canva tool or skill for my task"
+      "Make an Instagram post for our spring sale",
+      "Create a YouTube thumbnail for this video",
+      "Turn our website into an Instagram campaign"
     ]
   }
 }
