@@ -43,7 +43,8 @@ export interface Loaded {
 // only those count as a change that needs a version bump.
 export const CLIENTS: Client[] = [
   { id: 'claude', name: 'Claude', marketplace: '.claude-plugin/marketplace.json', manifest: '.claude-plugin/plugin.json', loads: ['.mcp.json'] },
-  { id: 'codex', name: 'Codex', marketplace: '.agents/plugins/marketplace.json', manifest: '.codex-plugin/plugin.json', loads: ['.mcp.json'] },
+  // ChatGPT's upload of Codex's package also reads the portable root files.
+  { id: 'codex', name: 'Codex', marketplace: '.agents/plugins/marketplace.json', manifest: '.codex-plugin/plugin.json', loads: ['.mcp.json', 'plugin.json', 'mcp.json', 'assets/logo.png'] },
   { id: 'cursor', name: 'Cursor', marketplace: '.cursor-plugin/marketplace.json', manifest: '.cursor-plugin/plugin.json', loads: ['.mcp.json', '.cursor/mcp.json', '.cursor/skills'] },
   { id: 'antigravity', name: 'Antigravity', marketplace: '.antigravity-plugin/marketplace.json', manifest: 'plugin.json', loads: ['mcp_config.json', 'mcp.json'] },
 ];

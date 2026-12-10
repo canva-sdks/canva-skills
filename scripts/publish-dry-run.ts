@@ -95,12 +95,12 @@ const fromMarketplace = (marketplace: string): Located => () => {
   return { dir: join(dir, typeof entry.source === 'string' ? entry.source : entry.source.path) };
 };
 
-// Zip the package as a hand upload to OpenAI's portal would, then unpack it as the portal would.
+// Zip the package as the upload to OpenAI's portal is zipped, then unpack it as the portal would.
 const asUploadZip = (locate: Located): Located => () => {
   const { dir } = locate();
   const zip = join(home, `upload-${clones}.zip`);
   const out = join(home, `unzipped-${clones}`);
-  spawnSync('zip', ['-q', '-r', '-y', zip, '.', '-x', '.git/*'], { cwd: dir, stdio: 'ignore' });
+  run(join(import.meta.dirname, 'chatgpt-zip.sh'), dir, join(dir, '../../LICENSE'), zip);
   run('unzip', '-q', zip, '-d', out);
   return { dir: out };
 };
@@ -137,8 +137,8 @@ const CLIENTS: Record<string, Target> = {
     name: 'ChatGPT and Codex directory',
     how: 'upload zip, checked',
     marketplace: '.agents/plugins/marketplace.json',
-    manifest: '.codex-plugin/plugin.json',
-    mcp: '.mcp.json',
+    manifest: 'plugin.json',
+    mcp: 'mcp.json',
     locate: asUploadZip(fromMarketplace('.agents/plugins/marketplace.json')),
     // From developers.openai.com/plugins/deploy/submission and the research doc.
     rules: got => {
@@ -239,7 +239,8 @@ function invalid(got: Installed) {
     if (!md) problems.push(`${skill}/SKILL.md is missing`);
     else if (`skills/${name}` !== skill) problems.push(`${skill}/SKILL.md is named ${JSON.stringify(name)}`);
   }
-  if (!servers(got.mcp).includes('https://mcp.canva.com/mcp')) problems.push('its MCP config has no Canva server');
+  // ChatGPT's upload connects to Canva's OpenAI endpoint.
+  if (!['https://mcp.canva.com/mcp', 'https://openai.canva.com/mcp'].some(url => servers(got.mcp).includes(url))) problems.push('its MCP config has no Canva server');
   return problems;
 }
 
