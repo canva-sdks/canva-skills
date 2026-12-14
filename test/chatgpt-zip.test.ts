@@ -27,8 +27,7 @@ const MANIFEST_KEYS = [
   'extensions.com.openai.review', 'extensions.com.openai.review.prompts',
   'extensions.com.openai.publication', 'extensions.com.openai.publication.release_notes',
 ];
-// Every 17.0.3 value this upload keeps. The version, and the copy written for the
-// four skills (descriptions, keywords, prompts, release notes), may differ.
+// 17.0.3 values named one by one, so a failure says which field changed.
 const SAME = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'canva',
@@ -62,6 +61,8 @@ const SAME = {
 };
 // skills/canva-instagram-post/SKILL.md in the 17.0.3 zip, the folder's only file.
 const INSTAGRAM_SHA256 = '95e0345286e9b4d9d924105a72c50322f7b8b767ca87ead2e6883e5e0f902e62';
+// plugin.json in the 17.0.3 zip. A later upload needs a higher version, so only that may differ.
+const MANIFEST_SHA256 = '67f87573e22c632724d1445911d910cfe1c70353b2ed7270505812f1657a3c40';
 const MCP = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
   mcpServers: { canva: { type: 'streamable-http', url: 'https://openai.canva.com/mcp' } },
@@ -108,6 +109,11 @@ test("zip has exactly Codex's skills, each named for its folder", () => {
   assert.ok(!misnamed.length, `SKILL.md name doesn't match its folder: ${misnamed.join(', ')}`);
 });
 
+test('canva-instagram-post is the only skill, as in 17.0.3', () => {
+  const others = [...new Set(entries.filter(e => e.startsWith('skills/')).map(e => e.split('/')[1]))].filter(name => name !== 'canva-instagram-post');
+  assert.ok(!others.length, `the zip has skills 17.0.3 didn't: ${others.join(', ')}`);
+});
+
 test('canva-instagram-post is SKILL.md alone, byte for byte as in 17.0.3', () => {
   const others = entries.filter(e => e.startsWith('skills/canva-instagram-post/') && e !== 'skills/canva-instagram-post/SKILL.md');
   assert.ok(!others.length, `skills/canva-instagram-post holds files 17.0.3 didn't: ${others.join(', ')}`);
@@ -125,7 +131,12 @@ test('plugin.json has the 17.0.3 fields in the 17.0.3 order', () => {
   assert.ok(moved === -1, `plugin.json field order differs from 17.0.3 at ${got[moved]}, where 17.0.3 has ${MANIFEST_KEYS[moved]}`);
 });
 
-test('plugin.json keeps every 17.0.3 value except the version and the skill copy', () => {
+test('plugin.json is the 17.0.3 file byte for byte, apart from the version', () => {
+  const sha = createHash('sha256').update(read('plugin.json').replace(/^(  "version": ")[^"]+"/m, '$117.0.3"')).digest('hex');
+  assert.ok(sha === MANIFEST_SHA256, `plugin.json differs from the 17.0.3 file beyond its version (sha256 ${sha.slice(0, 12)}…, 17.0.3 has ${MANIFEST_SHA256.slice(0, 12)}…)`);
+});
+
+test('plugin.json keeps every 17.0.3 value named here', () => {
   noDifferences('plugin.json', differences(manifest, SAME));
   const ui = manifest.extensions['com.openai'].interface;
   assert.ok(ui.longDescription === manifest.description, 'plugin.json: interface.longDescription no longer repeats description, as it did in 17.0.3');
