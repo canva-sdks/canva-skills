@@ -62,6 +62,11 @@
       "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
     },
     {
+      "client": "codex",
+      "skill": "canva-thumbnail-maker",
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+    },
+    {
       "client": "claude",
       "skill": "canva-apply-brand",
       "reason": "The brand kit trial runs only in Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from."
@@ -96,16 +101,6 @@
     {
       "client": "codex",
       "file": "canva-social-media-campaign/references/publish-links.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
-    },
-    {
-      "client": "codex",
-      "file": "canva-thumbnail-maker/SKILL.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
-    },
-    {
-      "client": "codex",
-      "file": "canva-thumbnail-maker/references/publish-links.md",
       "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
     },
     {

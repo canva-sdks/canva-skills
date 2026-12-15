@@ -28,7 +28,7 @@ const MANIFEST_KEYS = [
   'extensions.com.openai.publication', 'extensions.com.openai.publication.release_notes',
 ];
 // Every 17.0.3 value this upload keeps. The version, and the copy written for the
-// four skills (descriptions, keywords, prompts, release notes), may differ.
+// skills it ships (descriptions, keywords, prompts, release notes), may differ.
 const SAME = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'canva',

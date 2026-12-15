@@ -1,7 +1,7 @@
 {
   "name": "canva",
   "version": "1.1.0",
-  "description": "Create on-brand Instagram posts, YouTube thumbnails and social campaigns with the Canva MCP server.",
+  "description": "Create on-brand Instagram posts and social campaigns with the Canva MCP server.",
   "author": {
     "name": "Canva",
     "url": "https://www.canva.com/"
@@ -13,7 +13,6 @@
     "design",
     "social media",
     "instagram",
-    "youtube thumbnail",
     "social media campaign",
     "brand kit",
     "ai generation",
@@ -25,7 +24,7 @@
   "interface": {
     "displayName": "Canva",
     "shortDescription": "Create social posts in Canva",
-    "longDescription": "Use Canva to create Instagram posts, carousels and Stories, YouTube thumbnails and coordinated Instagram campaigns, and to apply your brand kit, with the Canva MCP server.",
+    "longDescription": "Use Canva to create Instagram posts, carousels and Stories and coordinated Instagram campaigns, and to apply your brand kit, with the Canva MCP server.",
     "developerName": "Canva",
     "capabilities": [
       "Interactive",
@@ -37,8 +36,8 @@
     "termsOfServiceURL": "https://www.canva.com/policies/terms-of-use/",
     "defaultPrompt": [
       "Make an Instagram post for our spring sale",
-      "Create a YouTube thumbnail for this video",
-      "Turn our website into an Instagram campaign"
+      "Turn our website into an Instagram campaign",
+      "Apply my Brand Kit to this design"
     ]
   }
 }

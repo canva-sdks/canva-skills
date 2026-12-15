@@ -96,7 +96,7 @@ were asked to change, and don't change the other copies without asking.
    adding one:
 
    ```json
-   { "client": "codex", "file": "canva-thumbnail-maker/SKILL.md", "reason": "<what Codex users get differently, and why>" }
+   { "client": "codex", "file": "canva-social-media-campaign/SKILL.md", "reason": "<what Codex users get differently, and why>" }
    ```
 
    `file` is one file, or the skill folder for the whole skill. Wording a copy
