@@ -53,6 +53,11 @@
     },
     {
       "client": "codex",
+      "skill": "canva-real-estate-listing-videos",
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+    },
+    {
+      "client": "codex",
       "skill": "canva-resize-for-social-media",
       "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
     },
