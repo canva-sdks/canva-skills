@@ -4,77 +4,72 @@
     {
       "client": "codex",
       "skill": "canva-agent-guide",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-autofill",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-brand-check",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-bulk-create",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-cli",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-create-flyer",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-design-feedback",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-edit-design",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-implement-feedback",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-product-ad",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-resize-for-social-media",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
+    },
+    {
+      "client": "codex",
+      "skill": "canva-social-media-campaign",
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
       "client": "codex",
       "skill": "canva-template-autofill-setup",
-      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only the most used skills, to test whether fewer skills help ChatGPT pick the right one."
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     },
     {
-      "client": "claude",
-      "skill": "canva-apply-brand",
-      "reason": "The brand kit trial runs only in Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from."
-    },
-    {
-      "client": "cursor",
-      "skill": "canva-apply-brand",
-      "reason": "The brand kit trial runs only in Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from."
-    },
-    {
-      "client": "antigravity",
-      "skill": "canva-apply-brand",
-      "reason": "The brand kit trial runs only in Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from."
+      "client": "codex",
+      "skill": "canva-thumbnail-maker",
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     }
   ],
   "different": [
@@ -87,26 +82,6 @@
       "client": "codex",
       "file": "canva-instagram-post",
       "reason": "Codex's copy is the skill exactly as ChatGPT's 17.0.3 upload shipped it on 20 Nov 2026: SKILL.md alone, with its original trigger description and no references."
-    },
-    {
-      "client": "codex",
-      "file": "canva-social-media-campaign/SKILL.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
-    },
-    {
-      "client": "codex",
-      "file": "canva-social-media-campaign/references/publish-links.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
-    },
-    {
-      "client": "codex",
-      "file": "canva-thumbnail-maker/SKILL.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
-    },
-    {
-      "client": "codex",
-      "file": "canva-thumbnail-maker/references/publish-links.md",
-      "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
     },
     {
       "client": "claude",
