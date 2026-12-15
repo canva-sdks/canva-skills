@@ -1,6 +1,6 @@
 {
   "name": "canva",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.",
   "author": {
     "name": "Canva"
@@ -20,12 +20,20 @@
   "skills": [
     "./skills/canva-resize-for-social-media",
     "./skills/canva-instagram-post",
+    "./skills/canva-social-media-campaign",
+    "./skills/canva-thumbnail-maker",
+    "./skills/canva-create-flyer",
+    "./skills/canva-product-ad",
     "./skills/canva-real-estate-listing-videos",
     "./skills/canva-bulk-create",
     "./skills/canva-autofill",
+    "./skills/canva-template-autofill-setup",
     "./skills/canva-implement-feedback",
     "./skills/canva-edit-design",
     "./skills/canva-design-feedback",
-    "./skills/canva-brand-check"
-  ]
+    "./skills/canva-brand-check",
+    "./skills/canva-agent-guide",
+    "./skills/canva-cli"
+  ],
+  "mcpServers": "./.mcp.json"
 }

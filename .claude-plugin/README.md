@@ -1,13 +1,8 @@
 # Claude Marketplace Entrypoint
 
-This folder contains the Claude plugin marketplace catalog for this repo.
-
-- `marketplace.json` exposes the shared Canva plugin package at
-  `./plugins/canva` from the repository root.
-- The installable package contains its Claude plugin manifest at
-  `plugins/canva/.claude-plugin/plugin.json`.
-- The Claude manifest registers the active shared skills from
-  `plugins/canva/skills/`.
+The GitHub marketplace and the public Claude directory install the same Canva
+plugin from `plugins/canva/`. Its manifest is
+[`plugins/canva/.claude-plugin/plugin.json`](../plugins/canva/.claude-plugin/plugin.json).
 
 Install from GitHub with:
 
@@ -16,14 +11,17 @@ Install from GitHub with:
 /plugin install canva@canva-skills
 ```
 
-If you already added this marketplace before, refresh it instead:
+If you already installed Canva from this marketplace, refresh the marketplace
+and update the plugin:
 
 ```bash
 /plugin marketplace update canva-skills
+/plugin update canva@canva-skills
 ```
 
-Then connect the Canva MCP server and sign in when prompted. Use the skills
-naturally (e.g. "resize design DAB... for all social media platforms").
+Then connect the Canva MCP server and sign in when prompted. To try the Instagram
+workflow, ask "Create an editable Instagram post in Canva for my spring menu launch."
 
-This works in Claude Code, Claude Desktop, and other Claude clients that support
-plugin marketplaces.
+To test a local checkout in Claude Code, run `claude --plugin-dir ./plugins/canva`
+from the repository root. After a marketplace install, use
+`claude plugin details canva@canva-skills` to inspect the installed package.

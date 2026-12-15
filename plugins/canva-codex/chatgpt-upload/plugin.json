@@ -1,0 +1,56 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "canva",
+  "description": "Bring your Canva design workflow into Codex and create, refine, and review designs through natural conversation.\n\nWhat Canva can do: \nCreate designs: Turn a brief, outline, or draft copy into a presentation, doc, poster, flyer, social post, resume, and more. \nGenerate images: Create photos, illustrations, icons, and graphics from a prompt, or restyle an image you already have. \nRemove backgrounds: Lift the subject out of an image onto a transparent background. Upload files: Bring attachments and files from your chat into Canva to use in your designs. \nInstagram posts: Create editable Instagram posts, Stories, and carousels. \nYouTube thumbnails: Turn frames from your video into an editable thumbnail. \nSocial campaigns: Build a feed post, carousel, and short video for an Instagram campaign from your website, images, or designs. \nApply your brand: Put your Brand Kit's colors, fonts, and logo on a design.\n\nOnce installed, describe what you want in plain language or invoke Canva directly with @Canva.\n\nTry prompts like:\n\n@Canva, create a pitch deck from this outline.\n@Canva, make an Instagram post announcing our Friday sale.\n@Canva, generate an illustration of a lighthouse at dawn.\n@Canva, remove the background from this photo.\n@Canva, upload this PDF and turn it into a presentation.\n@Canva, create a YouTube thumbnail for this video.\n@Canva, turn our website into an Instagram campaign.\n@Canva, apply my Brand Kit to this design.\nRequirements: Connect your Canva account to use the plugin. Design and image generation use Canva AI credits.\n\nWant to take a more hands-on approach? Instantly open your design in Canva's powerful editor for the final touches.",
+  "repository": "https://github.com/canva-sdks/canva-skills",
+  "keywords": [
+    "canva",
+    "design",
+    "social media",
+    "instagram",
+    "youtube thumbnail",
+    "social media campaign",
+    "brand kit",
+    "ai generation",
+    "graphic design",
+    "marketing"
+  ],
+  "version": "17.0.5",
+  "author": {
+    "name": "Canva Pty Ltd."
+  },
+  "homepage": "https://www.canva.com",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Canva",
+        "shortDescription": "Create, review, edit designs",
+        "longDescription": "Bring your Canva design workflow into Codex and create, refine, and review designs through natural conversation.\n\nWhat Canva can do: \nCreate designs: Turn a brief, outline, or draft copy into a presentation, doc, poster, flyer, social post, resume, and more. \nGenerate images: Create photos, illustrations, icons, and graphics from a prompt, or restyle an image you already have. \nRemove backgrounds: Lift the subject out of an image onto a transparent background. Upload files: Bring attachments and files from your chat into Canva to use in your designs. \nInstagram posts: Create editable Instagram posts, Stories, and carousels. \nYouTube thumbnails: Turn frames from your video into an editable thumbnail. \nSocial campaigns: Build a feed post, carousel, and short video for an Instagram campaign from your website, images, or designs. \nApply your brand: Put your Brand Kit's colors, fonts, and logo on a design.\n\nOnce installed, describe what you want in plain language or invoke Canva directly with @Canva.\n\nTry prompts like:\n\n@Canva, create a pitch deck from this outline.\n@Canva, make an Instagram post announcing our Friday sale.\n@Canva, generate an illustration of a lighthouse at dawn.\n@Canva, remove the background from this photo.\n@Canva, upload this PDF and turn it into a presentation.\n@Canva, create a YouTube thumbnail for this video.\n@Canva, turn our website into an Instagram campaign.\n@Canva, apply my Brand Kit to this design.\nRequirements: Connect your Canva account to use the plugin. Design and image generation use Canva AI credits.\n\nWant to take a more hands-on approach? Instantly open your design in Canva's powerful editor for the final touches.",
+        "developerName": "Canva Pty Ltd.",
+        "category": "Creativity",
+        "capabilities": [],
+        "websiteURL": "https://www.canva.com",
+        "supportURL": "https://www.canva.com/help/contact-us/",
+        "privacyPolicyURL": "https://www.canva.com/policies/privacy-policy/",
+        "termsOfServiceURL": "https://www.canva.com/policies/terms-of-use/",
+        "defaultPrompt": [
+          "Make an Instagram post for our spring sale",
+          "Create a YouTube thumbnail for this video",
+          "Turn our website into an Instagram campaign"
+        ],
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.png"
+      },
+      "review": {
+        "prompts": [
+          "Create an editable Instagram post announcing our Saturday farmers market.",
+          "Turn this Instagram announcement into a story and a three-slide carousel."
+        ]
+      },
+      "publication": {
+        "release_notes": "Focuses the Canva plugin on four skills: Instagram posts, YouTube thumbnails, Instagram campaigns, and applying a Brand Kit. Adds the Brand Kit skill and removes the others."
+      }
+    }
+  }
+}

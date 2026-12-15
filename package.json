@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
+}

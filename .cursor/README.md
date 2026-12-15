@@ -4,8 +4,8 @@ The skills in this repo follow the open **Agent Skills** standard (`SKILL.md`).
 
 ## What's here
 
-- **`plugins/canva/skills/`** — active skill folders
-- **`.cursor/skills`** — symlink to `../plugins/canva/skills` so Cursor discovers project skills from the repo root
+- **`plugins/canva-cursor/skills/`** — active skill folders
+- **`.cursor/skills`** — symlink to `../plugins/canva-cursor/skills` so Cursor discovers project skills from the repo root
 - **`.cursor/mcp.json`** — registers the Canva MCP server for workspace use
 - **`.cursor-plugin/`** — Cursor Marketplace entrypoint (see [.cursor-plugin/README.md](../.cursor-plugin/README.md))
 
@@ -22,4 +22,4 @@ The skills in this repo follow the open **Agent Skills** standard (`SKILL.md`).
 
 - MCP server: `https://mcp.canva.com/mcp`
 - Skills kept under `plugins/canva/inactive-skills/` are not exposed to Cursor
-  because `.cursor/skills` points only to `../plugins/canva/skills`.
+  because `.cursor/skills` points only to `../plugins/canva-cursor/skills`.

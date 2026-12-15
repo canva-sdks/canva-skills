@@ -2,12 +2,12 @@
 
 This folder contains the Antigravity plugin marketplace catalog for this repo.
 
-- `marketplace.json` exposes the shared Canva plugin package at
-  `./plugins/canva` from the repository root.
+- `marketplace.json` exposes the Antigravity plugin package at
+  `./plugins/canva-antigravity` from the repository root.
 - The installable package contains its Antigravity plugin manifest at
-  `plugins/canva/plugin.json`.
-- The Antigravity manifest registers the active shared skills from
-  `plugins/canva/skills/`.
+  `plugins/canva-antigravity/plugin.json`.
+- The Antigravity manifest registers the skills it lists from
+  `plugins/canva-antigravity/skills/`.
 
 Install from GitHub with:
 

@@ -2,12 +2,13 @@
 
 This folder contains the Codex repo marketplace catalog for this repo.
 
-- `marketplace.json` exposes the shared Canva plugin package at
-  `./plugins/canva` from the repository root.
+- `marketplace.json` exposes the Codex plugin package at
+  `./plugins/canva-codex` from the repository root.
 - The installable package contains its Codex manifest at
-  `plugins/canva/.codex-plugin/plugin.json`.
-- The package also contains the Canva MCP registration at `plugins/canva/.mcp.json`
-  and the active shared skills at `plugins/canva/skills/`.
+  `plugins/canva-codex/.codex-plugin/plugin.json`.
+- The package also contains the Canva MCP registration at
+  `plugins/canva-codex/.mcp.json` and the Codex skills at
+  `plugins/canva-codex/skills/`.
 
 Install from GitHub with:
 
