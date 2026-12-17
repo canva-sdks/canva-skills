@@ -2,6 +2,11 @@
   "$comment": "Where a client's skills are meant to differ from the other clients'. scripts/sync-skills.ts fails on any difference not listed here, and on any entry that no longer matches one. `different` takes a file, or a whole skill folder, under skills/.",
   "missing": [
     {
+      "client": "claude",
+      "skill": "canva-apply-brand",
+      "reason": "Left out of Claude's package for now: adding a skill there is a Claude release."
+    },
+    {
       "client": "codex",
       "skill": "canva-agent-guide",
       "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
@@ -70,6 +75,11 @@
       "client": "codex",
       "skill": "canva-thumbnail-maker",
       "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
+    },
+    {
+      "client": "codex",
+      "skill": "canva-apply-brand",
+      "reason": "Codex's package, which OpenAI's directory listing for ChatGPT and Codex is built from, ships only canva-instagram-post, as ChatGPT's 17.0.3 upload did on 20 Nov 2026."
     }
   ],
   "different": [
@@ -106,6 +116,16 @@
     {
       "client": "claude",
       "file": "canva-thumbnail-maker/references/publish-links.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
+    },
+    {
+      "client": "claude",
+      "file": "canva-create-flyer/SKILL.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
+    },
+    {
+      "client": "claude",
+      "file": "canva-product-ad/SKILL.md",
       "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
     }
   ]
