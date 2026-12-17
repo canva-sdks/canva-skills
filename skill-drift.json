@@ -120,6 +120,11 @@
     },
     {
       "client": "claude",
+      "file": "canva-instagram-post/SKILL.md",
+      "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
+    },
+    {
+      "client": "claude",
       "file": "canva-create-flyer/SKILL.md",
       "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
     },
