@@ -1,6 +1,7 @@
 // The ChatGPT upload zip keeps the layout of the 17.0.3 upload, which OpenAI's
 // portal accepted on 20 Nov 2026: only its own files at the root, the same
-// manifest fields in the same order, and the same MCP config. Each failure
+// manifest fields in the same order, and the same MCP config. The manifest's
+// wording is pinned to the 17.0.7 file, the rewritten listing. Each failure
 // message starts with what differs, since CI shows it as a PR annotation.
 //
 //   node --test test/chatgpt-zip.test.ts
@@ -27,7 +28,8 @@ const MANIFEST_KEYS = [
   'extensions.com.openai.review', 'extensions.com.openai.review.prompts',
   'extensions.com.openai.publication', 'extensions.com.openai.publication.release_notes',
 ];
-// 17.0.3 values named one by one, so a failure says which field changed.
+// Manifest values named one by one, so a failure says which field changed: 17.0.3's,
+// except shortDescription and review.prompts, which 17.0.7 changes.
 const SAME = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'canva',
@@ -39,7 +41,7 @@ const SAME = {
     'com.openai': {
       interface: {
         displayName: 'Canva',
-        shortDescription: 'Create, review, edit designs',
+        shortDescription: 'Editable designs, made in chat',
         developerName: 'Canva Pty Ltd.',
         category: 'Creativity',
         capabilities: [],
@@ -54,6 +56,7 @@ const SAME = {
         prompts: [
           'Create an editable Instagram post announcing our Saturday farmers market.',
           'Turn this Instagram announcement into a story and a three-slide carousel.',
+          'Create a poster for our bake sale, then open it beside the chat and make the selected headline bigger.',
         ],
       },
     },
@@ -61,8 +64,9 @@ const SAME = {
 };
 // skills/canva-instagram-post/SKILL.md in the 17.0.3 zip, the folder's only file.
 const INSTAGRAM_SHA256 = '95e0345286e9b4d9d924105a72c50322f7b8b767ca87ead2e6883e5e0f902e62';
-// plugin.json in the 17.0.3 zip. A later upload needs a higher version, so only that may differ.
-const MANIFEST_SHA256 = '67f87573e22c632724d1445911d910cfe1c70353b2ed7270505812f1657a3c40';
+// plugin.json in the 17.0.7 upload. A later upload needs a higher version, so only that may differ.
+const MANIFEST_VERSION = '17.0.7';
+const MANIFEST_SHA256 = '2378bd4d9488c0d08c291aa45ce69f0a47056a652eee47fb355b7ce7c49df1ba';
 const MCP = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
   mcpServers: { canva: { type: 'streamable-http', url: 'https://openai.canva.com/mcp' } },
@@ -84,10 +88,10 @@ const keyPaths = (o: Obj, at = ''): string[] => Object.entries(o).flatMap(([k, v
 });
 const at = (o: unknown, path: string[]) => path.reduce<unknown>((v, k) => (isObj(v) ? v[k] : undefined), o);
 // One line per value that differs from `want`, such as: mcpServers.canva.url is "x", 17.0.3 has "y".
-const differences = (got: unknown, want: Obj, path: string[] = []): string[] => Object.entries(want).flatMap(([k, v]) => {
-  if (isObj(v)) return differences(got, v, [...path, k]);
+const differences = (got: unknown, want: Obj, baseline: string, path: string[] = []): string[] => Object.entries(want).flatMap(([k, v]) => {
+  if (isObj(v)) return differences(got, v, baseline, [...path, k]);
   const now = at(got, [...path, k]);
-  return JSON.stringify(now) === JSON.stringify(v) ? [] : [`${[...path, k].join('.')} is ${JSON.stringify(now)}, 17.0.3 has ${JSON.stringify(v)}`];
+  return JSON.stringify(now) === JSON.stringify(v) ? [] : [`${[...path, k].join('.')} is ${JSON.stringify(now)}, ${baseline} has ${JSON.stringify(v)}`];
 });
 const noDifferences = (file: string, lines: string[]) => assert.ok(!lines.length, `${file}: ${lines.join('; ')}`);
 
@@ -131,13 +135,13 @@ test('plugin.json has the 17.0.3 fields in the 17.0.3 order', () => {
   assert.ok(moved === -1, `plugin.json field order differs from 17.0.3 at ${got[moved]}, where 17.0.3 has ${MANIFEST_KEYS[moved]}`);
 });
 
-test('plugin.json is the 17.0.3 file byte for byte, apart from the version', () => {
-  const sha = createHash('sha256').update(read('plugin.json').replace(/^(  "version": ")[^"]+"/m, '$117.0.3"')).digest('hex');
-  assert.ok(sha === MANIFEST_SHA256, `plugin.json differs from the 17.0.3 file beyond its version (sha256 ${sha.slice(0, 12)}…, 17.0.3 has ${MANIFEST_SHA256.slice(0, 12)}…)`);
+test(`plugin.json is the ${MANIFEST_VERSION} file byte for byte, apart from the version`, () => {
+  const sha = createHash('sha256').update(read('plugin.json').replace(/^(  "version": ")[^"]+"/m, `$1${MANIFEST_VERSION}"`)).digest('hex');
+  assert.ok(sha === MANIFEST_SHA256, `plugin.json differs from the ${MANIFEST_VERSION} file beyond its version (sha256 ${sha.slice(0, 12)}…, ${MANIFEST_VERSION} has ${MANIFEST_SHA256.slice(0, 12)}…)`);
 });
 
-test('plugin.json keeps every 17.0.3 value named here', () => {
-  noDifferences('plugin.json', differences(manifest, SAME));
+test('plugin.json keeps every value named here', () => {
+  noDifferences('plugin.json', differences(manifest, SAME, MANIFEST_VERSION));
   const ui = manifest.extensions['com.openai'].interface;
   assert.ok(ui.longDescription === manifest.description, 'plugin.json: interface.longDescription no longer repeats description, as it did in 17.0.3');
   assert.ok(manifest.description.trim() && manifest.extensions['com.openai'].publication.release_notes.trim(), 'plugin.json: description or release notes are empty');
@@ -158,7 +162,7 @@ test("plugin.json fits OpenAI's listing limits", () => {
 });
 
 test("mcp.json connects to Canva's OpenAI server, as in 17.0.3", () => {
-  noDifferences('mcp.json', differences(JSON.parse(read('mcp.json')), MCP));
+  noDifferences('mcp.json', differences(JSON.parse(read('mcp.json')), MCP, '17.0.3'));
 });
 
 test("LICENSE is the repo's LICENSE, as in 17.0.3", () => {
