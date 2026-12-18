@@ -39,6 +39,7 @@
         "./skills/canva-edit-design",
         "./skills/canva-design-feedback",
         "./skills/canva-brand-check",
+        "./skills/canva-apply-brand",
         "./skills/canva-agent-guide",
         "./skills/canva-cli"
     ],

@@ -94,7 +94,7 @@ Offer `remove-background` only when the user asks for a cut-out or the photo's b
 
 ### 4. Settle brand
 
-- If the user asked for "on brand", "our colours" or "our logo", call `list-brand-kits`. One kit: use it. Several: show the names and ask. None: say so and ask whether to continue without one.
+- If the user asked for "on brand", "our colours" or "our logo", call `list-brand-kits`. One kit: use it. Several: show the names and ask. None: say so, then offer to build one with `canva-apply-brand` or ask whether to continue without one.
 - If the user did not raise brand, do not stop to ask. Generate from the brief alone.
 
 ### 5. Generate with `create-design`

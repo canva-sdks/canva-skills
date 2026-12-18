@@ -33,6 +33,7 @@ Use the supplied facts, photos, intent and brand references. Inspect existing de
 - `get-design-pages`: Check pages and their order.
 - `get-assets`: Identify images before replacing them.
 - `list-brand-kits` / `search-brand-templates`: Find requested brand resources.
+  - If the user asks for their brand and `list-brand-kits` returns none, say so, then offer to build one with `canva-apply-brand` or continue without. Do not raise brand when the user did not.
 
 ### 2. Create
 

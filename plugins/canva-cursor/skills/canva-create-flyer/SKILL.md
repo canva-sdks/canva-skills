@@ -60,7 +60,7 @@ If the user gives a weekday and a date, check that they agree. When they do not,
 Use the first that applies.
 
 1. **A brand template the user named or asked for.** Find it with `search-brand-templates`. If it has data fields, hand off to `canva-autofill`: the layout stays exactly as designed, which is what a template owner expects. If it has no fields, pass its ID as a reference in step 7 and tell the user the result is generated from the template, not a copy of it.
-2. **"On brand", "our colours", "our logo".** Call `list-brand-kits`. If the user named the brand and exactly one kit matches that name, use it. Otherwise, one kit: use it. Several: show the names and ask. None: say so and ask whether to continue without one. A missing-scope error means the user needs to reconnect the Canva connector.
+2. **"On brand", "our colours", "our logo".** Call `list-brand-kits`. If the user named the brand and exactly one kit matches that name, use it. Otherwise, one kit: use it. Several: show the names and ask. None: say so, then offer to build one with `canva-apply-brand` or ask whether to continue without one. A missing-scope error means the user needs to reconnect the Canva connector.
 3. **An existing design to match.** Resolve it (short link, URL, ID or search) and pass its ID as a reference.
 4. **None of the above.** Generate from the brief alone. Do not stop to ask about brand when the user did not raise it.
 
