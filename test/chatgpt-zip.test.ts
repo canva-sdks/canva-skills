@@ -39,7 +39,7 @@ const SAME = {
     'com.openai': {
       interface: {
         displayName: 'Canva',
-        shortDescription: 'Create, review, edit designs',
+        shortDescription: 'Editable designs, made in chat',
         developerName: 'Canva Pty Ltd.',
         category: 'Creativity',
         capabilities: [],
@@ -54,6 +54,7 @@ const SAME = {
         prompts: [
           'Create an editable Instagram post announcing our Saturday farmers market.',
           'Turn this Instagram announcement into a story and a three-slide carousel.',
+          'Create a poster for our bake sale, then open it beside the chat and make the selected headline bigger.',
         ],
       },
     },
