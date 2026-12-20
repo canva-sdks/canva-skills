@@ -41,7 +41,7 @@ jobs:
         with:
           ref: ${{ env.SHA }}
 
-      # Laid out as the 17.0.3 upload was, by scripts/chatgpt-zip.sh. Main's release is the
+      # Laid out as OpenAI's portal accepts, by scripts/chatgpt-zip.sh. Main's release is the
       # Latest one; a PR's is a pre-release with the PR in its tag, title and zip name, so
       # on the releases page it can't pass for main's.
       - name: Zip Codex's package

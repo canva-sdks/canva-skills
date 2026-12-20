@@ -1,5 +1,5 @@
 #!/bin/bash
-# Zip ChatGPT's upload the way the 17.0.3 upload to OpenAI's portal was laid out:
+# Zip ChatGPT's upload in the layout OpenAI's portal accepts:
 # LICENSE, mcp.json, plugin.json, assets and skills at the root, nothing else.
 # The manifest, MCP config and logo come from the package's chatgpt-upload/, kept
 # out of its root because Codex's CLI reads a root plugin.json first.
