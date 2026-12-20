@@ -7,15 +7,18 @@
     "canva",
     "design",
     "presentation",
-    "social media",
-    "brand kit",
-    "ai generation",
     "flyer",
     "poster",
-    "graphic design",
-    "marketing"
+    "marketing",
+    "social media",
+    "instagram",
+    "youtube thumbnail",
+    "social media campaign",
+    "brand kit",
+    "ai generation",
+    "graphic design"
   ],
-  "version": "17.0.6",
+  "version": "17.0.7",
   "author": {
     "name": "Canva Pty Ltd."
   },
@@ -49,7 +52,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Adds a guided workflow for creating editable Instagram posts, stories, and carousels in Canva."
+        "release_notes": "Focuses the Canva plugin on four skills: canva-instagram-post, canva-thumbnail-maker, canva-social-media-campaign and canva-apply-brand. Adds canva-apply-brand and removes the others."
       }
     }
   }
