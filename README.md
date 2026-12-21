@@ -315,8 +315,9 @@ pull request's checks: its summary page has a "ChatGPT upload zip" heading
 linking to `chatgpt-canva-<version>.zip`. Upload that file as
 it is.
 
-For main's zip, open the [ChatGPT zip · main](https://github.com/canva-sdks/canva-skills/releases/tag/chatgpt-zip)
-release, the one marked Latest: every push to main replaces it with that commit's zip.
+For main's zip, open the [latest release](https://github.com/canva-sdks/canva-skills/releases/latest),
+titled "ChatGPT zip · main · <version>": every push to main replaces that version's release with that
+commit's zip. Each earlier version keeps its own release on the [releases page](https://github.com/canva-sdks/canva-skills/releases).
 Nothing else publishes a zip unless a PR has the `chatgpt-test-release` label: then that PR's zip
 is a Pre-release titled "Test build · PR #…", not for upload, rebuilt on each push and deleted when
 the label comes off or the PR closes. To rebuild main's on demand, open Actions, pick "ChatGPT zip" and click "Run workflow" on `main`, or run:
