@@ -99,11 +99,6 @@
       "reason": "Codex's package ships no canva-edit-design, canva-resize-for-social-media or canva-product-ad, so its copy names the host's reader, editor and resize tools instead of handing off to those skills."
     },
     {
-      "client": "codex",
-      "file": "canva-apply-brand/SKILL.md",
-      "reason": "Codex's copy is the skill as ChatGPT's 17.0.5 upload shipped it on 10 Dec 2026, so the package matches the live listing until the next ChatGPT release."
-    },
-    {
       "client": "claude",
       "file": "canva-agent-guide/SKILL.md",
       "reason": "Claude's copy changes only in a Claude release, so it keeps the earlier wording until the next one. Users get the same steps."
